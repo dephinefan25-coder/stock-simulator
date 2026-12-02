@@ -3,259 +3,415 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
 <title>Holdbook 美股模拟持仓</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: a trading ledger. Settings bar, summary strip, then positions ledger | sell-now ticket, then the daily P/L chart and log. */
+/* Layout: collapsible settings rail on the left; main column = top bar, portfolio hero with P/L curve,
+   K-line + sell ticket, positions ledger, news. Dark-first trading-desk look, light theme available. */
 :root {
-  --bg: #f3f5f7; --surface: #ffffff; --ink: #14202b; --muted: #5d6b78; --line: #dde3e9;
-  --accent: #1f5fbf; --accent-soft: #e5eefb;
-  --green: #0f7a4a; --green-soft: #e2f4ea; --red: #c8352b; --red-soft: #fbe7e5;
+  --bg: #0a0e15; --bg-glow: #13203a; --surface: #111823; --surface-2: #172130; --surface-3: #1d2939;
+  --line: #233042; --line-soft: #1a2432; --ink: #e7edf5; --muted: #8b9aae; --faint: #5e6d82;
+  --accent: #5b8cff; --accent-2: #8bb0ff; --accent-soft: rgba(91, 140, 255, 0.14);
+  --green: #2fd08a; --green-soft: rgba(47, 208, 138, 0.13); --red: #ff5d5d; --red-soft: rgba(255, 93, 93, 0.13);
   --gain: var(--green); --gain-soft: var(--green-soft); --loss: var(--red); --loss-soft: var(--red-soft);
-  --font-display: "Manrope", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-body: "Manrope", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 32px -18px rgba(0,0,0,0.7);
+  --font-display: "Space Grotesk", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  color-scheme: light;
+  --side-w: 312px; --radius: 14px;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e151c; --surface: #16202a; --ink: #e6edf3; --muted: #93a2b1; --line: #26333f;
-    --accent: #6ea6ff; --accent-soft: #1a2c47; --green: #3ccf8a; --green-soft: #12301f;
-    --red: #ff6b60; --red-soft: #3a1a17; color-scheme: dark;
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #eef1f6; --bg-glow: #dfe7f7; --surface: #ffffff; --surface-2: #f5f7fb; --surface-3: #eaeef5;
+    --line: #dbe2ec; --line-soft: #e8edf4; --ink: #121a26; --muted: #5b6b80; --faint: #8a98ab;
+    --accent: #2f63e0; --accent-2: #2f63e0; --accent-soft: rgba(47, 99, 224, 0.1);
+    --green: #0c9a5c; --green-soft: rgba(12, 154, 92, 0.1); --red: #d63a3a; --red-soft: rgba(214, 58, 58, 0.1);
+    --shadow: 0 1px 2px rgba(18, 26, 38, 0.05), 0 10px 30px -20px rgba(18, 26, 38, 0.35);
+    color-scheme: light;
   }
 }
-/* 红涨绿跌 (default for this user): swap what "gain" and "loss" mean */
+:root[data-theme="light"] {
+  --bg: #eef1f6; --bg-glow: #dfe7f7; --surface: #ffffff; --surface-2: #f5f7fb; --surface-3: #eaeef5;
+  --line: #dbe2ec; --line-soft: #e8edf4; --ink: #121a26; --muted: #5b6b80; --faint: #8a98ab;
+  --accent: #2f63e0; --accent-2: #2f63e0; --accent-soft: rgba(47, 99, 224, 0.1);
+  --green: #0c9a5c; --green-soft: rgba(12, 154, 92, 0.1); --red: #d63a3a; --red-soft: rgba(214, 58, 58, 0.1);
+  --shadow: 0 1px 2px rgba(18, 26, 38, 0.05), 0 10px 30px -20px rgba(18, 26, 38, 0.35);
+  color-scheme: light;
+}
+/* 红涨绿跌: swap what "gain" and "loss" mean */
 :root[data-colors="cn"] { --gain: var(--red); --gain-soft: var(--red-soft); --loss: var(--green); --loss-soft: var(--green-soft); }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
-.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
-h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; letter-spacing: -0.02em; margin: 0; }
-h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; margin: 0; }
-.sub { color: var(--muted); margin: 2px 0 0; font-size: 0.9rem; }
-.headright { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.badge { font-size: 0.75rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; display: inline-flex; gap: 6px; align-items: center; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.dot.on { background: var(--green); } .dot.err { background: var(--red); }
+body { background: radial-gradient(1200px 500px at 70% -200px, var(--bg-glow), transparent 70%) no-repeat, var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14.5px; line-height: 1.55; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-2); }
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .gain { color: var(--gain); } .loss { color: var(--loss); }
-.status { font-size: 0.85rem; color: var(--muted); }
+.status { font-size: 0.82rem; color: var(--muted); }
+.err { color: var(--red); font-size: 0.82rem; min-height: 1.2em; }
+.ok { color: var(--green); font-size: 0.82rem; }
+[hidden] { display: none !important; }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.tile { background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.tile .label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
-.tile .value { font-family: var(--font-num); font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tile .note { font-size: 0.8rem; color: var(--muted); font-family: var(--font-num); }
+/* ---------- app shell ---------- */
+.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns 0.28s ease; }
+.app[data-side="closed"] { grid-template-columns: 0 minmax(0, 1fr); }
+.side { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--surface); border-right: 1px solid var(--line); }
+.side-inner { width: var(--side-w); height: 100%; overflow-y: auto; padding: 20px 18px 28px; padding-left: max(18px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 18px; transition: opacity 0.2s ease, transform 0.28s ease; }
+.app[data-side="closed"] .side-inner { opacity: 0; transform: translateX(-24px); pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), #8a6bff); display: grid; place-items: center; box-shadow: 0 6px 18px -6px var(--accent); }
+.logo svg { width: 20px; height: 20px; }
+.brand b { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: -0.01em; }
+.brand small { display: block; color: var(--muted); font-size: 0.74rem; margin-top: -2px; }
+.side h3 { margin: 0; font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+.group { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 12px; }
+.group p { margin: 0; }
+.side-foot { margin-top: auto; color: var(--faint); font-size: 0.74rem; line-height: 1.6; }
+.scrim { display: none; }
 
-.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
-@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
-.keypanel { border-color: var(--accent); }
+.main { min-width: 0; padding-block: 0 56px; }
+.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px max(20px, env(safe-area-inset-right, 0px)) 12px 20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line-soft); }
+.top h1 { margin: 0; font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.top .spacer { flex: 1; }
+.pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.badge { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.dot.on { background: var(--green); box-shadow: 0 0 0 0 var(--green); animation: pulse 2s infinite; } .dot.err { background: var(--red); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent); } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.content { max-width: 1280px; margin: 0 auto; padding: 22px max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 18px; }
 
-form.inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; align-items: end; }
-label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 0; }
+/* ---------- controls ---------- */
+button { font: inherit; font-weight: 600; font-size: 0.85rem; border-radius: 9px; padding: 8px 14px; cursor: pointer; border: 1px solid transparent; background: var(--accent); color: #fff; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s; }
+button:hover { filter: brightness(1.08); }
+button:active { transform: translateY(1px); }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button.ghost:hover { border-color: var(--accent); color: var(--accent-2); filter: none; }
+button.danger { background: transparent; color: var(--muted); border-color: var(--line); }
+button.danger:hover { color: var(--red); border-color: var(--red); filter: none; }
+button.armed, button.danger.armed { background: var(--red); color: #fff; border-color: var(--red); }
+button.sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+button.icon { padding: 7px; display: inline-grid; place-items: center; background: transparent; border-color: var(--line); color: var(--ink); }
+button.icon svg { width: 18px; height: 18px; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+input, select { font: inherit; font-family: var(--font-num); font-size: 0.88rem; color: var(--ink); background: var(--surface-3); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; width: 100%; min-width: 0; transition: border-color 0.15s, box-shadow 0.15s; }
+select { font-family: var(--font-body); }
+input:hover, select:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+button:focus-visible, summary:focus-visible, .rowsel:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.f { display: flex; flex-direction: column; gap: 5px; font-size: 0.76rem; font-weight: 500; color: var(--muted); min-width: 0; }
 .withbtn { display: flex; gap: 6px; }
-input, select { font: inherit; font-family: var(--font-num); font-size: 0.92rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; width: 100%; min-width: 0; }
-input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-button { font: inherit; font-weight: 700; font-size: 0.88rem; border-radius: 7px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); white-space: nowrap; }
-button.ghost { background: transparent; color: var(--accent); border-color: var(--line); }
-button.ghost:hover { border-color: var(--accent); }
-button.danger { background: transparent; color: var(--loss); border-color: var(--line); }
-button.danger.armed, button.armed { background: var(--loss); color: var(--surface); border-color: var(--loss); }
-button.sm { padding: 4px 9px; font-size: 0.78rem; }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-.err { color: var(--loss); font-size: 0.85rem; min-height: 1.2em; }
-.ok { color: var(--green); font-size: 0.85rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-.tablebox { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-th { text-align: right; font-size: 0.75rem; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-td { text-align: right; padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-family: var(--font-num); font-variant-numeric: tabular-nums; vertical-align: middle; }
-th:first-child, td:first-child { text-align: left; }
-td.tk { font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; }
-td.tk small, .stale { display: block; font-family: var(--font-num); font-weight: 400; font-size: 0.72rem; color: var(--muted); }
-td.actions { text-align: right; }
-td.actions button + button { margin-left: 6px; }
-.pill { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; font-family: var(--font-num); }
-.pill.gain { background: var(--gain-soft); } .pill.loss { background: var(--loss-soft); } .pill.flat { background: var(--accent-soft); color: var(--accent); }
-.empty { border: 1px dashed var(--line); border-radius: 8px; padding: 22px; text-align: center; color: var(--muted); }
-.empty strong { color: var(--ink); display: block; margin-bottom: 4px; }
+/* ---------- cards ---------- */
+.card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.card h2 { margin: 0; font-family: var(--font-display); font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; }
+.eyebrow { font-size: 0.72rem; color: var(--faint); letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-display); font-weight: 600; }
 
-.ticket .result { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.row { display: flex; justify-content: space-between; gap: 10px; font-size: 0.9rem; }
-.row span:first-child { color: var(--muted); }
-.big { font-family: var(--font-num); font-size: 1.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 22px; }
+.hero-num { display: flex; flex-direction: column; gap: 6px; }
+.hero-num .value { font-family: var(--font-num); font-size: 2.4rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hero-num .delta { display: flex; gap: 10px; align-items: baseline; font-family: var(--font-num); font-size: 1.05rem; font-weight: 600; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.stat { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat .label { font-size: 0.72rem; color: var(--muted); }
+.stat .value { font-family: var(--font-num); font-size: 1.02rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .note { font-size: 0.7rem; color: var(--faint); font-family: var(--font-num); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-chart { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (max-width: 960px) { .hero { grid-template-columns: minmax(0, 1fr); } }
 
-.chartbox { width: 100%; overflow-x: auto; }
-svg text { fill: var(--muted); font-family: var(--font-num); font-size: 11px; }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }
-.legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+/* chart chrome */
+.chartbox { width: 100%; overflow-x: auto; position: relative; }
+svg text { fill: var(--faint); font-family: var(--font-num); font-size: 10.5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-3); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 0.76rem; font-family: var(--font-num); box-shadow: 0 10px 24px -12px rgba(0,0,0,0.6); white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); opacity: 0; transition: opacity 0.12s; z-index: 2; }
+.tip.on { opacity: 1; }
+.tip b { display: block; color: var(--ink); font-weight: 600; }
+
+/* main grid */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+@media (max-width: 1100px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* K-line */
 .kbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .chips, .ranges { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-family: var(--font-display); font-weight: 800; font-size: 0.82rem; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.ranges button { font-size: 0.78rem; padding: 4px 9px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
-.ranges button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.kother { display: flex; gap: 6px; max-width: 260px; }
-.kinfo { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-num); font-size: 0.82rem; color: var(--muted); min-height: 1.4em; font-variant-numeric: tabular-nums; }
-.kinfo b { color: var(--ink); font-weight: 600; }
-.kinfo .t { font-family: var(--font-display); font-weight: 800; color: var(--ink); }
+.chip { font-family: var(--font-display); font-weight: 600; font-size: 0.8rem; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+.chip:hover { color: var(--ink); filter: none; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-2); }
+.ranges { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 3px; gap: 2px; }
+.ranges button { font-size: 0.74rem; padding: 4px 9px; background: transparent; color: var(--muted); border: 0; border-radius: 7px; }
+.ranges button:hover { color: var(--ink); filter: none; }
+.ranges button[aria-pressed="true"] { color: var(--ink); background: var(--surface-3); box-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+.kother { display: flex; gap: 6px; max-width: 240px; }
+.kother input { padding: 5px 9px; font-size: 0.8rem; }
+.kinfo { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-num); font-size: 0.78rem; color: var(--muted); min-height: 1.5em; font-variant-numeric: tabular-nums; align-items: baseline; }
+.kinfo b { color: var(--ink); font-weight: 500; }
+.kinfo .t { font-family: var(--font-display); font-weight: 700; color: var(--ink); font-size: 1.05rem; }
 #kchart svg { touch-action: pan-y; cursor: crosshair; display: block; }
+
+/* ticket */
+.ticket .result { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; justify-content: space-between; gap: 10px; font-size: 0.85rem; }
+.row span:first-child { color: var(--muted); }
+.big { font-family: var(--font-num); font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* positions table */
+.tablebox { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+th { text-align: right; font-size: 0.72rem; color: var(--faint); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { text-align: right; padding: 11px 10px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; font-family: var(--font-num); font-variant-numeric: tabular-nums; vertical-align: middle; transition: background 0.15s; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.rowsel { cursor: pointer; }
+tr.rowsel:hover td { background: var(--surface-2); }
+tr.rowsel.sel td { background: var(--accent-soft); }
+tr.rowsel.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+tr.sold td { color: var(--muted); }
+td.tk { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; color: var(--ink); }
+td.tk small, .stale { display: block; font-family: var(--font-num); font-weight: 400; font-size: 0.7rem; color: var(--faint); }
+td.actions { text-align: right; }
+td.actions button + button { margin-left: 6px; }
+.pill { display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; font-family: var(--font-num); }
+.pill.gain { background: var(--gain-soft); } .pill.loss { background: var(--loss-soft); } .pill.flat { background: var(--surface-3); color: var(--muted); }
+@keyframes flashUp { from { background: var(--gain-soft); } to { background: transparent; } }
+@keyframes flashDown { from { background: var(--loss-soft); } to { background: transparent; } }
+td.flash-up { animation: flashUp 1.2s ease-out; } td.flash-down { animation: flashDown 1.2s ease-out; }
+.empty { border: 1px dashed var(--line); border-radius: 12px; padding: 26px; text-align: center; color: var(--muted); }
+.empty strong { color: var(--ink); display: block; margin-bottom: 4px; font-weight: 600; }
+
+/* news */
 .news { display: flex; flex-direction: column; }
-.news article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.news article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 10px; margin: 0 -10px; border-radius: 10px; border-bottom: 1px solid var(--line-soft); transition: background 0.15s; }
+.news article:hover { background: var(--surface-2); }
 .news article:last-child { border-bottom: 0; }
-.news h3 { margin: 0; font-size: 0.95rem; font-weight: 700; line-height: 1.4; grid-column: 1; }
+.news h3 { margin: 0; font-size: 0.93rem; font-weight: 500; line-height: 1.45; grid-column: 1; }
 .news h3 a { color: var(--ink); text-decoration: none; }
-.news h3 a:hover { color: var(--accent); text-decoration: underline; }
-.news p { margin: 0; color: var(--muted); font-size: 0.85rem; grid-column: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.news .meta { font-size: 0.75rem; color: var(--muted); font-family: var(--font-num); grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.news .tag { font-family: var(--font-display); font-weight: 800; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 6px; }
-.news img { grid-column: 2; grid-row: 1 / span 3; width: 96px; height: 64px; object-fit: cover; border-radius: 6px; background: var(--line); }
-@media (max-width: 520px) { .news img { display: none; } }
-details summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.88rem; }
-footer { color: var(--muted); font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
-footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.news h3 a:hover { color: var(--accent-2); }
+.news p { margin: 0; color: var(--muted); font-size: 0.82rem; grid-column: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news .meta { font-size: 0.72rem; color: var(--faint); font-family: var(--font-num); grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.news .tag { font-family: var(--font-display); font-weight: 700; color: var(--accent-2); background: var(--accent-soft); border-radius: 5px; padding: 0 6px; }
+.news img { grid-column: 2; grid-row: 1 / span 3; width: 104px; height: 68px; object-fit: cover; border-radius: 8px; background: var(--surface-3); }
+@media (max-width: 560px) { .news img { display: none; } }
+
+details summary { cursor: pointer; color: var(--accent-2); font-weight: 500; font-size: 0.82rem; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::before { content: "▸ "; } details[open] summary::before { content: "▾ "; }
+.foot { color: var(--faint); font-size: 0.75rem; }
+
+/* dialog */
+dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 0; width: min(520px, calc(100vw - 32px)); box-shadow: 0 30px 80px -30px rgba(0,0,0,0.8); }
+dialog::backdrop { background: rgba(5, 8, 14, 0.6); backdrop-filter: blur(3px); }
+dialog[open] { animation: pop 0.18s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.dlg { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; }
+.dlg form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dlg form .full { grid-column: 1 / -1; }
+
+/* toast */
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--surface-3); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 0.85rem; box-shadow: 0 16px 40px -16px rgba(0,0,0,0.7); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 60; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* phone / narrow: the settings rail becomes a drawer */
+@media (max-width: 860px) {
+  .app, .app[data-side="closed"] { grid-template-columns: minmax(0, 1fr); }
+  .side { position: fixed; z-index: 50; left: 0; top: 0; bottom: 0; height: auto; width: min(var(--side-w), 88vw); transform: translateX(-102%); transition: transform 0.28s ease; box-shadow: 20px 0 60px -20px rgba(0,0,0,0.7); }
+  .side-inner { width: 100%; padding-top: calc(20px + env(safe-area-inset-top, 0px)); }
+  .app[data-side="open"] .side { transform: none; }
+  .app[data-side="closed"] .side-inner { opacity: 1; transform: none; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(5, 8, 14, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .app[data-side="open"] .scrim { opacity: 1; pointer-events: auto; }
+  .top { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-top: calc(10px + env(safe-area-inset-top, 0px)); flex-wrap: wrap; }
+  .top .pills { order: 5; width: 100%; }
+  .content { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hero-num .value { font-size: 2rem; }
+  .dlg form { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>Holdbook</h1>
-      <p class="sub">美股模拟持仓：随时查看“如果现在卖出能赚多少”，并按交易日记录盈亏。不涉及真实交易。</p>
-    </div>
-    <div class="headright">
-      <span class="badge" id="mkt"><span class="dot" id="mktDot"></span><span id="mktText">美股状态</span></span>
-      <span class="badge"><span class="dot" id="liveDot"></span><span id="liveText">未连接</span></span>
-      <button type="button" class="ghost sm" id="refreshBtn">刷新价格</button>
-      <button type="button" class="ghost sm" id="keyToggle">设置</button>
-    </div>
-  </header>
-
-  <section class="panel keypanel" id="keyPanel" hidden aria-labelledby="key-h">
-    <h2 id="key-h">填写 Twelve Data API key</h2>
-    <p class="status" style="margin:0">key 只保存在这台设备的浏览器里，不会上传到别处。在 <a href="https://twelvedata.com/account/api-keys" target="_blank" rel="noopener">Twelve Data 账户页</a> 可以找到它。免费版每分钟 8 次、每天 800 次请求。</p>
-    <form class="inline" id="keyForm" autocomplete="off">
-      <label class="f" style="grid-column: span 2">Twelve Data API key（行情）<input id="k-key" type="password" placeholder="粘贴你的 key" spellcheck="false"></label>
-      <label class="f" style="grid-column: span 2">Finnhub API key（新闻，可选）<input id="k-news" type="password" placeholder="在 finnhub.io 免费注册获取" spellcheck="false"></label>
-      <label class="f">自动刷新<select id="k-auto"><option value="60">每 1 分钟</option><option value="300">每 5 分钟</option><option value="0">关闭</option></select></label>
-      <label class="f">涨跌颜色<select id="k-colors"><option value="cn">红涨绿跌</option><option value="us">绿涨红跌</option></select></label>
-      <button type="submit">保存并测试</button>
-    </form>
-    <div class="err" id="keyMsg" role="status"></div>
-    <h2 style="margin-top:4px">手续费</h2>
-    <form class="inline" id="feeForm" autocomplete="off">
-      <label class="f" style="grid-column: span 2">收费方式<select id="fee-model">
-        <option value="ibkr_fixed">IBKR Pro 固定：每股 $0.005，每单最低 $1，最高成交额 1%</option>
-        <option value="ibkr_lite">IBKR Lite：免佣金，只收监管费</option>
-        <option value="custom">自定义</option>
-      </select></label>
-      <label class="f fee-c">每单固定 ($)<input id="fee-order" type="number" step="0.01" min="0"></label>
-      <label class="f fee-c">每股 ($)<input id="fee-share" type="number" step="0.0001" min="0"></label>
-      <label class="f fee-c">每单最低 ($)<input id="fee-min" type="number" step="0.01" min="0"></label>
-      <label class="f fee-c">每单最高 (成交额 %)<input id="fee-max" type="number" step="0.01" min="0"></label>
-      <label class="f fee-c">按比例 (成交额 %)<input id="fee-pct" type="number" step="0.001" min="0"></label>
-      <label class="f fee-c">美国监管费<select id="fee-reg"><option value="1">收取</option><option value="0">不收</option></select></label>
-    </form>
-    <p class="status" id="feeNote" style="margin:0"></p>
-  </section>
-
-  <section class="tiles" aria-label="总览">
-    <div class="tile"><span class="label">持仓成本</span><span class="value" id="t-cost">$0.00</span><span class="note" id="t-open">暂无持仓</span></div>
-    <div class="tile"><span class="label">现在全部卖出可得</span><span class="value" id="t-value">$0.00</span><span class="note" id="t-asof">—</span></div>
-    <div class="tile"><span class="label">浮动盈亏</span><span class="value" id="t-unreal">$0.00</span><span class="note" id="t-unreal-pct">0.00%</span></div>
-    <div class="tile"><span class="label">已实现盈亏</span><span class="value" id="t-real">$0.00</span><span class="note" id="t-real-n">已卖出 0 笔</span></div>
-    <div class="tile"><span class="label">今日盈亏变化</span><span class="value" id="t-day">$0.00</span><span class="note" id="t-day-d">需要至少两个交易日</span></div>
-  </section>
-
-  <div class="grid2">
-    <section class="panel" aria-labelledby="pos-h">
-      <div class="panel-head">
-        <h2 id="pos-h">持仓</h2>
-        <span class="status">买入日期可以选过去任意一天，买入价自动取当天收盘价。</span>
+<div class="app" id="app" data-side="open">
+  <aside class="side" id="side" aria-label="设置">
+    <div class="side-inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-9"/><path d="M15 5h5v5"/></svg></span>
+        <div><b>Holdbook</b><small>美股模拟持仓 · 不涉及真实交易</small></div>
       </div>
-      <form class="inline" id="addForm" autocomplete="off">
-        <label class="f">股票代码<input id="f-ticker" required maxlength="10" placeholder="AAPL"></label>
-        <label class="f">买入日期<input id="f-date" type="date" required></label>
-        <label class="f">买入价 ($)
-          <span class="withbtn"><input id="f-price" type="number" step="0.0001" min="0" placeholder="自动"><button type="button" class="ghost sm" id="f-auto" title="按买入日期自动取价">取价</button></span>
-        </label>
-        <label class="f">股数<input id="f-qty" type="number" step="0.0001" min="0.0001" required placeholder="10"></label>
-        <label class="f">买入手续费 ($)<input id="f-fee" type="number" step="0.01" min="0" placeholder="自动"></label>
-        <button type="submit" id="addBtn">添加持仓</button>
+
+      <form id="keyForm" autocomplete="off" style="display:flex;flex-direction:column;gap:18px">
+        <section class="group" aria-labelledby="g-data">
+          <h3 id="g-data">数据源</h3>
+          <label class="f">Twelve Data key（行情，必填）<input id="k-key" type="password" placeholder="粘贴你的 key" spellcheck="false"></label>
+          <label class="f">Finnhub key（新闻，可选）<input id="k-news" type="password" placeholder="finnhub.io 免费注册" spellcheck="false"></label>
+          <label class="f">自动刷新（交易时段）<select id="k-auto"><option value="60">每 1 分钟</option><option value="300">每 5 分钟</option><option value="0">关闭</option></select></label>
+          <button type="submit">保存并测试连接</button>
+          <div class="err" id="keyMsg" role="status"></div>
+          <p class="status">key 只保存在这台设备的浏览器里。<a href="https://twelvedata.com/account/api-keys" target="_blank" rel="noopener">Twelve Data</a> 免费版每分钟 8 次、每天 800 次请求。</p>
+        </section>
+        <section class="group" aria-labelledby="g-look">
+          <h3 id="g-look">外观</h3>
+          <div class="two">
+            <label class="f">主题<select id="k-theme"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
+            <label class="f">涨跌颜色<select id="k-colors"><option value="cn">红涨绿跌</option><option value="us">绿涨红跌</option></select></label>
+          </div>
+        </section>
       </form>
-      <div class="err" id="addErr" role="alert"></div>
-      <div class="tablebox" id="posBox"></div>
-    </section>
 
-    <aside class="panel ticket" aria-labelledby="sell-h">
-      <h2 id="sell-h">如果现在卖出</h2>
-      <label class="f">持仓<select id="s-pos"></select></label>
-      <label class="f">卖出价 ($)<input id="s-price" type="number" step="0.0001" min="0"></label>
-      <label class="f">卖出手续费 ($)<input id="s-fee" type="number" step="0.01" min="0"></label>
-      <div class="result" id="s-result" aria-live="polite"></div>
-      <button type="button" id="s-sell" class="ghost">记录这笔卖出</button>
-      <div class="err" id="sellErr" role="alert"></div>
-    </aside>
-  </div>
+      <section class="group" aria-labelledby="g-fee">
+        <h3 id="g-fee">手续费</h3>
+        <form id="feeForm" autocomplete="off" style="display:flex;flex-direction:column;gap:10px">
+          <label class="f">收费方式<select id="fee-model">
+            <option value="ibkr_fixed">IBKR Pro 固定</option>
+            <option value="ibkr_lite">IBKR Lite（免佣金）</option>
+            <option value="custom">自定义</option>
+          </select></label>
+          <div class="two">
+            <label class="f fee-c">每单固定 ($)<input id="fee-order" type="number" step="0.01" min="0"></label>
+            <label class="f fee-c">每股 ($)<input id="fee-share" type="number" step="0.0001" min="0"></label>
+            <label class="f fee-c">每单最低 ($)<input id="fee-min" type="number" step="0.01" min="0"></label>
+            <label class="f fee-c">最高 (成交额 %)<input id="fee-max" type="number" step="0.01" min="0"></label>
+            <label class="f fee-c">按比例 (%)<input id="fee-pct" type="number" step="0.001" min="0"></label>
+            <label class="f fee-c">监管费<select id="fee-reg"><option value="1">收取</option><option value="0">不收</option></select></label>
+          </div>
+        </form>
+        <p class="status" id="feeNote"></p>
+      </section>
 
-  <section class="panel" aria-labelledby="k-h">
-    <div class="panel-head">
-      <h2 id="k-h">K 线图</h2>
-      <span class="status">日 K 线 · MA5 / MA20 / MA60 · ▲ 买入 ▼ 卖出 · 虚线为买入价</span>
+      <section class="group" aria-labelledby="g-bak">
+        <h3 id="g-bak">数据备份</h3>
+        <div class="two">
+          <button type="button" class="ghost sm" id="exportBtn">导出 JSON</button>
+          <button type="button" class="ghost sm" id="importBtn">导入备份</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <span class="status" id="backupMsg">持仓保存在当前浏览器，换设备时用备份迁移。</span>
+      </section>
+
+      <p class="side-foot">所有交易均为模拟。历史数据为每日收盘价（美东时间），交易时段内今天使用实时价。未计算税和分红。行情来自 Twelve Data，新闻来自 Finnhub。</p>
     </div>
-    <div class="kbar">
-      <div class="chips" id="kchips" role="group" aria-label="选择股票"></div>
-      <form class="kother" id="kForm" autocomplete="off"><input id="k-other" maxlength="10" placeholder="查看其它代码" aria-label="查看其它股票代码"><button type="submit" class="ghost sm">查看</button></form>
-    </div>
-    <div class="kbar">
-      <div class="kinfo" id="kinfo" aria-live="polite"></div>
-      <div class="ranges" id="kranges" role="group" aria-label="时间范围">
-        <button type="button" data-r="22">1月</button><button type="button" data-r="66">3月</button><button type="button" data-r="130">6月</button><button type="button" data-r="252">1年</button><button type="button" data-r="756">3年</button><button type="button" data-r="1260">5年</button><button type="button" data-r="0">全部</button>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="top">
+      <button type="button" class="icon" id="sideToggle" aria-label="打开或收起设置菜单" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+      <h1>我的模拟持仓</h1>
+      <div class="spacer"></div>
+      <div class="pills">
+        <span class="badge" id="mkt"><span class="dot" id="mktDot"></span><span id="mktText">美股状态</span></span>
+        <span class="badge"><span class="dot" id="liveDot"></span><span id="liveText">未连接</span></span>
       </div>
-    </div>
-    <div class="chartbox" id="kchart"></div>
-    <div class="err" id="kErr" role="alert"></div>
-  </section>
+      <button type="button" class="ghost sm" id="refreshBtn">刷新</button>
+      <button type="button" class="sm" id="addOpen">＋ 添加持仓</button>
+    </header>
 
-  <section class="panel" aria-labelledby="news-h">
-    <div class="panel-head">
-      <h2 id="news-h">公司新闻</h2>
-      <span class="status" id="newsStatus">最近 7 天 · 来源 Finnhub</span>
-    </div>
-    <div class="kbar">
-      <div class="chips" id="newsChips" role="group" aria-label="选择新闻范围"></div>
-      <button type="button" class="ghost sm" id="newsRefresh">刷新新闻</button>
-    </div>
-    <div class="news" id="newsList"></div>
-  </section>
+    <div class="content">
+      <section class="card hero" aria-label="账户总览">
+        <div class="hero-num">
+          <span class="eyebrow">现在全部卖出可得</span>
+          <span class="value" id="t-value">$0.00</span>
+          <div class="delta"><span id="t-unreal">$0.00</span><span id="t-unreal-pct">0.00%</span></div>
+          <span class="status" id="t-asof">—</span>
+          <div class="stats">
+            <div class="stat"><span class="label">持仓成本</span><span class="value" id="t-cost">$0.00</span><span class="note" id="t-open">暂无持仓</span></div>
+            <div class="stat"><span class="label">已实现盈亏</span><span class="value" id="t-real">$0.00</span><span class="note" id="t-real-n">已卖出 0 笔</span></div>
+            <div class="stat" style="grid-column: 1 / -1"><span class="label">最近一个交易日盈亏变化</span><span class="value" id="t-day">$0.00</span><span class="note" id="t-day-d">需要至少两个交易日</span></div>
+          </div>
+        </div>
+        <div class="hero-chart">
+          <div class="card-head">
+            <h2 id="hist-h">累计盈亏</h2>
+            <div class="legend"><span><i style="background:var(--accent)"></i>已实现 + 浮动（扣手续费）</span><span><i style="background:var(--gain)"></i>当日涨</span><span><i style="background:var(--loss)"></i>当日跌</span></div>
+          </div>
+          <div class="chartbox" id="chart"></div>
+          <details>
+            <summary>逐日明细</summary>
+            <div class="tablebox" id="histTable" style="margin-top:10px; max-height: 360px; overflow-y: auto"></div>
+          </details>
+        </div>
+      </section>
 
-  <section class="panel" aria-labelledby="hist-h">
-    <div class="panel-head">
-      <h2 id="hist-h">每日盈亏</h2>
-      <div class="legend"><span><i style="background:var(--accent)"></i>累计总盈亏（已实现 + 浮动）</span><span><i style="background:var(--gain)"></i>当日上涨</span><span><i style="background:var(--loss)"></i>当日下跌</span></div>
-    </div>
-    <div class="chartbox" id="chart"></div>
-    <details>
-      <summary>逐日明细</summary>
-      <div class="tablebox" id="histTable" style="margin-top:10px"></div>
-    </details>
-  </section>
+      <div class="grid">
+        <section class="card" aria-labelledby="k-h">
+          <div class="card-head">
+            <h2 id="k-h">K 线</h2>
+            <div class="legend"><span><i style="background:#e0b23c"></i>MA5</span><span><i style="background:#a07cff"></i>MA20</span><span><i style="background:#2bb3cf"></i>MA60</span><span>▲ 买入 ▼ 卖出 ┄ 买入价</span></div>
+          </div>
+          <div class="kbar">
+            <div class="chips" id="kchips" role="group" aria-label="选择股票"></div>
+            <form class="kother" id="kForm" autocomplete="off"><input id="k-other" maxlength="10" placeholder="查看其它代码" aria-label="查看其它股票代码"><button type="submit" class="ghost sm">查看</button></form>
+          </div>
+          <div class="kbar">
+            <div class="kinfo" id="kinfo" aria-live="polite"></div>
+            <div class="ranges" id="kranges" role="group" aria-label="时间范围">
+              <button type="button" data-r="22">1月</button><button type="button" data-r="66">3月</button><button type="button" data-r="130">6月</button><button type="button" data-r="252">1年</button><button type="button" data-r="756">3年</button><button type="button" data-r="1260">5年</button><button type="button" data-r="0">全部</button>
+            </div>
+          </div>
+          <div class="chartbox" id="kchart"></div>
+          <div class="err" id="kErr" role="alert"></div>
+        </section>
 
-  <footer>
-    <div>所有交易均为模拟。历史数据为每日收盘价（美东时间），交易时段内今天的数值使用实时价。未计算税费和分红。行情来自 Twelve Data。</div>
-    <div class="tools">
-      <button type="button" class="ghost sm" id="exportBtn">导出备份 (JSON)</button>
-      <button type="button" class="ghost sm" id="importBtn">导入备份</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <span class="status" id="backupMsg"></span>
+        <aside class="card ticket" aria-labelledby="sell-h">
+          <h2 id="sell-h">如果现在卖出</h2>
+          <label class="f">持仓<select id="s-pos"></select></label>
+          <div class="two">
+            <label class="f">卖出价 ($)<input id="s-price" type="number" step="0.0001" min="0"></label>
+            <label class="f">卖出手续费 ($)<input id="s-fee" type="number" step="0.01" min="0"></label>
+          </div>
+          <div class="result" id="s-result" aria-live="polite"></div>
+          <button type="button" id="s-sell" class="ghost">记录这笔卖出</button>
+          <div class="err" id="sellErr" role="alert"></div>
+        </aside>
+      </div>
+
+      <section class="card" aria-labelledby="pos-h">
+        <div class="card-head">
+          <h2 id="pos-h">持仓</h2>
+          <span class="status">点一行，K 线、新闻和卖出试算会切换到这只股票</span>
+        </div>
+        <div class="tablebox" id="posBox"></div>
+      </section>
+
+      <section class="card" aria-labelledby="news-h">
+        <div class="card-head">
+          <h2 id="news-h">公司新闻</h2>
+          <span class="status" id="newsStatus">最近 7 天 · 来源 Finnhub</span>
+        </div>
+        <div class="kbar">
+          <div class="chips" id="newsChips" role="group" aria-label="选择新闻范围"></div>
+          <button type="button" class="ghost sm" id="newsRefresh">刷新新闻</button>
+        </div>
+        <div class="news" id="newsList"></div>
+      </section>
     </div>
-  </footer>
+  </main>
 </div>
+
+<dialog id="addDlg" aria-labelledby="add-h">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="add-h" style="margin:0;font-family:var(--font-display);font-size:1.1rem">添加模拟持仓</h2><button type="button" class="icon" id="addClose" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="status" style="margin:0">买入日期可以选过去任意一天，买入价和手续费留空会自动计算。</p>
+    <form id="addForm" autocomplete="off">
+      <label class="f">股票代码<input id="f-ticker" required maxlength="10" placeholder="AAPL"></label>
+      <label class="f">买入日期<input id="f-date" type="date" required></label>
+      <label class="f">买入价 ($)
+        <span class="withbtn"><input id="f-price" type="number" step="0.0001" min="0" placeholder="自动"><button type="button" class="ghost sm" id="f-auto" title="按买入日期自动取价">取价</button></span>
+      </label>
+      <label class="f">股数<input id="f-qty" type="number" step="0.0001" min="0.0001" required placeholder="10"></label>
+      <label class="f full">买入手续费 ($)<input id="f-fee" type="number" step="0.01" min="0" placeholder="自动"></label>
+      <div class="err full" id="addErr" role="alert"></div>
+      <button type="submit" id="addBtn" class="full">添加持仓</button>
+    </form>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -525,7 +681,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     if (!state.positions.length) {
       var e = el("div", { class: "empty" });
       e.appendChild(el("strong", null, "还没有持仓"));
-      e.appendChild(document.createTextNode("在上面添加第一笔模拟买入。例如：AAPL，买入日期选 2025-01-02，点“取价”，填 10 股。"));
+      e.appendChild(document.createTextNode("点右上角“＋ 添加持仓”。例如：AAPL，买入日期选 2025-01-02，填 10 股，买入价会自动取当天收盘价。"));
       box.appendChild(e); return;
     }
     var t = el("table"), thead = el("thead"), hr = el("tr");
@@ -536,7 +692,10 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       if ((a.status === "sold") !== (b.status === "sold")) return a.status === "sold" ? 1 : -1;
       return a.buyDate < b.buyDate ? 1 : -1;
     }).forEach(function (p) {
-      var tr = el("tr"), sold = p.status === "sold", gl, value, held, pc = el("td");
+      var sold = p.status === "sold", gl, value, held, pc = el("td");
+      var tr = el("tr", { class: "rowsel" + (sold ? " sold" : "") + (p.ticker === selTicker() ? " sel" : ""), tabindex: "0" });
+      tr.addEventListener("click", function () { selectPosition(p); });
+      tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target === tr) selectPosition(p); });
       var tk = el("td", { class: "tk" }, p.ticker); tk.appendChild(el("small", null, sold ? "已卖出 " + p.sellDate : "买入 " + p.buyDate)); tr.appendChild(tk);
       tr.appendChild(el("td", null, fmtQty(p.qty)));
       tr.appendChild(el("td", null, money(p.buyPrice)));
@@ -544,7 +703,9 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
         pc.appendChild(document.createTextNode(money(p.sellPrice))); pc.appendChild(el("span", { class: "stale" }, "卖出价"));
         value = p.sellPrice * p.qty - (p.sellFee || 0); gl = realizedOf(p); held = daysBetween(p.buyDate, p.sellDate);
       } else {
-        var c = currentPrice(p);
+        var c = currentPrice(p), lp = lastPx[p.ticker];
+        if (lp != null && Math.abs(lp - c.price) > 1e-9) pc.className = c.price > lp ? "flash-up" : "flash-down";
+        nextPx[p.ticker] = c.price;
         pc.appendChild(document.createTextNode(money(c.price))); pc.appendChild(el("span", { class: "stale" }, c.label));
         value = c.price * p.qty; gl = value - sellFeeAt(p, c.price) - costOf(p); held = daysBetween(p.buyDate, todayET());
       }
@@ -556,15 +717,25 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       var ac = el("td", { class: "actions" });
       if (!sold) {
         var sb = el("button", { type: "button", class: "ghost sm" }, "卖出试算");
-        sb.addEventListener("click", function () { $("s-pos").value = p.id; ticketPos = null; renderTicket(); $("s-price").focus(); });
+        sb.addEventListener("click", function (ev) { ev.stopPropagation(); selectPosition(p); $("s-price").focus(); });
         ac.appendChild(sb);
       }
       var del = el("button", { type: "button", class: "danger sm" }, "删除");
-      del.addEventListener("click", function () { armDelete(del, p); });
+      del.addEventListener("click", function (ev) { ev.stopPropagation(); armDelete(del, p); });
       ac.appendChild(del); tr.appendChild(ac);
       tb.appendChild(tr);
     });
     t.appendChild(tb); box.appendChild(t);
+    lastPx = nextPx; nextPx = {};
+  }
+  var lastPx = {}, nextPx = {};
+  function selTicker() { return state.kview.ticker || (state.positions[0] && state.positions[0].ticker) || ""; }
+  // One click on a holding drives the K-line, the news filter and the sell ticket.
+  function selectPosition(p) {
+    state.kview.ticker = p.ticker; save(LS.kview, state.kview); kHover = -1;
+    state.newsView = p.ticker; save("hb.newsview", p.ticker);
+    if (p.status !== "sold") { $("s-pos").value = p.id; ticketPos = null; }
+    render();
   }
 
   var ticketPos = null;
@@ -706,7 +877,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       if (b.v) mk("rect", { x: cx - cw / 2, y: vy(b.v), width: cw, height: Math.max(0.5, vy0 - vy(b.v)), fill: col, opacity: 0.45 });
     });
     // moving averages
-    [["ma5", "#d9a21b"], ["ma20", "#8a5cf6"], ["ma60", "#1f9bb4"]].forEach(function (m) {
+    [["ma5", "#e0b23c"], ["ma20", "#a07cff"], ["ma60", "#2bb3cf"]].forEach(function (m) {
       var d = "", started = false;
       bars.forEach(function (b, i) { if (b[m[0]] == null) return; d += (started ? "L" : "M") + x(i).toFixed(1) + " " + y(b[m[0]]).toFixed(1); started = true; });
       if (d) mk("path", { d: d, fill: "none", stroke: m[1], "stroke-width": 1.2, opacity: 0.9 });
@@ -731,7 +902,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     // date labels
     var lab = Math.max(1, Math.ceil(n / 6));
     bars.forEach(function (b, i) {
-      if (i % lab || (n - 1 - i) < lab * 0.8) return;
+      if (i % lab || (x(n - 1) - x(i)) < 95) return;
       mk("text", { x: i === 0 ? L : x(i), y: H - 8, "text-anchor": i === 0 ? "start" : "middle" }).textContent = n > 300 ? b.d.slice(0, 7) : b.d.slice(2);
     });
     mk("text", { x: x(n - 1), y: H - 8, "text-anchor": "end" }).textContent = bars[n - 1].d.slice(2);
@@ -875,7 +1046,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
 
   function drawChart(box, pts) {
     var NS = "http://www.w3.org/2000/svg";
-    var W = Math.max(560, box.clientWidth || 800), H = 260, L = 70, R = 16, T = 14, B = 34;
+    var W = Math.max(320, box.clientWidth || 800), H = 240, L = 56, R = 12, T = 12, B = 30;
     var vals = pts.map(function (p) { return p.v; });
     var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals));
     if (hi - lo < 1) { hi += 1; lo -= 1; }
@@ -906,16 +1077,32 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     }
     var last = pts[n - 1];
     mk("circle", { cx: x(n - 1), cy: y(last.v), r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 });
-    var step = Math.max(1, Math.ceil(n / 7));
+    var step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 80))));
     pts.forEach(function (p, i) {
       if ((i % step && i !== n - 1) || (i !== n - 1 && n - 1 - i < step)) return;
       mk("text", { x: x(i), y: H - 12, "text-anchor": n === 1 ? "middle" : (i === 0 ? "start" : (i === n - 1 ? "end" : "middle")) }).textContent = n > 260 ? p.d.slice(0, 7) : p.d.slice(5);
     });
-    pts.forEach(function (p, i) {
-      var hit = mk("circle", { cx: x(i), cy: y(p.v), r: Math.max(4, Math.min(9, bw)), fill: "transparent" });
-      var tt = document.createElementNS(NS, "title"); tt.textContent = p.d + "：累计 " + signed(p.v) + "，当日 " + signed(p.chg); hit.appendChild(tt);
-    });
-    box.appendChild(svg);
+    var vline = mk("line", { y1: T, y2: H - B, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0 });
+    var dotH = mk("circle", { r: 4.5, fill: "var(--surface)", stroke: "var(--accent)", "stroke-width": 2, opacity: 0 });
+    var overlay = mk("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" });
+    var tip = el("div", { class: "tip" });
+    function hover(ev) {
+      var r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+      var i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((sx - L) / ((W - L - R) / (n - 1)))));
+      var p = pts[i], px = x(i), py = y(p.v);
+      vline.setAttribute("x1", px); vline.setAttribute("x2", px); vline.setAttribute("opacity", 1);
+      dotH.setAttribute("cx", px); dotH.setAttribute("cy", py); dotH.setAttribute("opacity", 1);
+      tip.textContent = "";
+      tip.appendChild(el("b", null, p.d));
+      var a = el("div", null, "累计 "); a.appendChild(el("span", { class: cls(p.v) }, signed(p.v))); tip.appendChild(a);
+      var b2 = el("div", null, "当日 "); b2.appendChild(el("span", { class: cls(p.chg) }, signed(p.chg))); tip.appendChild(b2);
+      tip.appendChild(el("div", null, "市值 " + money(p.value)));
+      tip.style.left = Math.max(70, Math.min(r.width - 70, px * r.width / W)) + "px"; tip.style.top = (py * r.height / H) + "px";
+      tip.classList.add("on");
+    }
+    overlay.addEventListener("pointermove", hover); overlay.addEventListener("pointerdown", hover);
+    overlay.addEventListener("pointerleave", function () { tip.classList.remove("on"); vline.setAttribute("opacity", 0); dotH.setAttribute("opacity", 0); });
+    box.appendChild(svg); box.appendChild(tip);
   }
   function compact(v) { var a = Math.abs(v), s = v < 0 ? "-" : ""; if (a >= 1e6) return s + "$" + (a / 1e6).toFixed(1) + "M"; if (a >= 1e4) return s + "$" + (a / 1e3).toFixed(0) + "k"; if (a >= 1e3) return s + "$" + (a / 1e3).toFixed(1) + "k"; return s + "$" + a.toFixed(0); }
 
@@ -957,6 +1144,8 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       state.positions.push({ id: uid(), ticker: t, buyDate: d, buyPrice: price, qty: q, fee: fee, status: "open" });
       persist();
       $("f-ticker").value = ""; $("f-price").value = ""; $("f-qty").value = ""; $("f-fee").value = ""; updateBuyFeeHint();
+      closeAdd(); toast("已添加 " + t + "：" + fmtQty(q) + " 股 @ " + money(price));
+      state.kview.ticker = t; save(LS.kview, state.kview);
       render(); refreshAll();
     };
     if (px > 0) { err.textContent = ""; go(px); }
@@ -978,6 +1167,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     b.classList.remove("armed"); b.textContent = "记录这笔卖出";
     pos.status = "sold"; pos.sellDate = todayET(); pos.sellPrice = px; pos.sellFee = fee;
     persist(); ticketPos = null; priceTyped = false; feeTyped = false; render();
+    toast("已记录卖出 " + pos.ticker + "，盈亏 " + signed(realizedOf(pos)));
   });
 
   function armDelete(btn, p) {
@@ -987,7 +1177,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       return;
     }
     state.positions = state.positions.filter(function (x) { return x.id !== p.id; });
-    persist(); render();
+    persist(); render(); toast("已删除 " + p.ticker + " 的这笔持仓");
   }
 
   // settings
@@ -996,7 +1186,30 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   function applyColors() { document.documentElement.setAttribute("data-colors", state.colors === "us" ? "us" : "cn"); }
   applyColors();
   $("k-colors").addEventListener("change", function () { state.colors = this.value; save(LS.colors, state.colors); applyColors(); render(); });
-  $("keyToggle").addEventListener("click", function () { $("keyPanel").hidden = !$("keyPanel").hidden; if (!$("keyPanel").hidden) $("k-key").focus(); });
+  // ---------- settings rail, dialog, toast, theme ----------
+  var narrow = window.matchMedia("(max-width: 860px)");
+  function setSide(open, remember) {
+    $("app").setAttribute("data-side", open ? "open" : "closed");
+    $("sideToggle").setAttribute("aria-expanded", String(open));
+    if (remember && !narrow.matches) save("hb.side", open ? "open" : "closed");
+    setTimeout(function () { renderKline(); renderHistory(); }, 300);
+  }
+  $("sideToggle").addEventListener("click", function () { setSide($("app").getAttribute("data-side") !== "open", true); });
+  $("scrim").addEventListener("click", function () { setSide(false, false); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && narrow.matches) setSide(false, false); });
+  setSide(narrow.matches ? false : load("hb.side", "open") === "open", false);
+  if (narrow.addEventListener) narrow.addEventListener("change", function (e) { setSide(e.matches ? false : load("hb.side", "open") === "open", false); });
+  function openAdd() { $("addErr").textContent = ""; if (!$("f-date").value) $("f-date").value = todayET(); try { $("addDlg").showModal(); } catch (e) { $("addDlg").setAttribute("open", ""); } $("f-ticker").focus(); }
+  function closeAdd() { try { $("addDlg").close(); } catch (e) { $("addDlg").removeAttribute("open"); } }
+  $("addOpen").addEventListener("click", openAdd);
+  $("addClose").addEventListener("click", closeAdd);
+  $("addDlg").addEventListener("click", function (ev) { if (ev.target === $("addDlg")) closeAdd(); });
+  var toastTimer = null;
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("on"); }, 2600); }
+  state.theme = load("hb.theme", "dark");
+  function applyTheme() { if (state.theme === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", state.theme); }
+  applyTheme(); $("k-theme").value = state.theme;
+  $("k-theme").addEventListener("change", function () { state.theme = this.value; save("hb.theme", state.theme); applyTheme(); render(); });
   $("keyForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var msg = $("keyMsg");
@@ -1008,7 +1221,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     msg.className = "status"; msg.textContent = "测试中…";
     api("/price", { symbol: "AAPL" }, 1).then(function (j) {
       msg.className = "ok"; msg.textContent = "连接成功，AAPL 当前价 " + money(num(j.price)) + "。";
-      setTimeout(function () { $("keyPanel").hidden = true; }, 1500);
+      toast("行情连接成功"); if (narrow.matches) setTimeout(function () { setSide(false, false); }, 800);
       refreshAll();
     }).catch(function (e) { msg.className = "err"; msg.textContent = apiError(e); setLive("err", "连接失败"); });
   });
@@ -1071,7 +1284,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   // ---------- start ----------
   updateMarket(); setInterval(updateMarket, 60000);
   render();
-  if (!state.key) { $("keyPanel").hidden = false; setLive("off"); }
+  if (!state.key) { setSide(true, false); setLive("off"); setTimeout(function () { $("k-key").focus(); }, 350); }
   else refreshAll();
   schedule();
   window.addEventListener("resize", function () { renderKline(); renderHistory(); });
