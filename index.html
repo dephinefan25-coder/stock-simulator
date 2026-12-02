@@ -121,7 +121,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       <span class="badge" id="mkt"><span class="dot" id="mktDot"></span><span id="mktText">美股状态</span></span>
       <span class="badge"><span class="dot" id="liveDot"></span><span id="liveText">未连接</span></span>
       <button type="button" class="ghost sm" id="refreshBtn">刷新价格</button>
-      <button type="button" class="ghost sm" id="keyToggle">API 设置</button>
+      <button type="button" class="ghost sm" id="keyToggle">设置</button>
     </div>
   </header>
 
@@ -135,6 +135,21 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       <button type="submit">保存并测试</button>
     </form>
     <div class="err" id="keyMsg" role="status"></div>
+    <h2 style="margin-top:4px">手续费</h2>
+    <form class="inline" id="feeForm" autocomplete="off">
+      <label class="f" style="grid-column: span 2">收费方式<select id="fee-model">
+        <option value="ibkr_fixed">IBKR Pro 固定：每股 $0.005，每单最低 $1，最高成交额 1%</option>
+        <option value="ibkr_lite">IBKR Lite：免佣金，只收监管费</option>
+        <option value="custom">自定义</option>
+      </select></label>
+      <label class="f fee-c">每单固定 ($)<input id="fee-order" type="number" step="0.01" min="0"></label>
+      <label class="f fee-c">每股 ($)<input id="fee-share" type="number" step="0.0001" min="0"></label>
+      <label class="f fee-c">每单最低 ($)<input id="fee-min" type="number" step="0.01" min="0"></label>
+      <label class="f fee-c">每单最高 (成交额 %)<input id="fee-max" type="number" step="0.01" min="0"></label>
+      <label class="f fee-c">按比例 (成交额 %)<input id="fee-pct" type="number" step="0.001" min="0"></label>
+      <label class="f fee-c">美国监管费<select id="fee-reg"><option value="1">收取</option><option value="0">不收</option></select></label>
+    </form>
+    <p class="status" id="feeNote" style="margin:0"></p>
   </section>
 
   <section class="tiles" aria-label="总览">
@@ -158,7 +173,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
           <span class="withbtn"><input id="f-price" type="number" step="0.0001" min="0" placeholder="自动"><button type="button" class="ghost sm" id="f-auto" title="按买入日期自动取价">取价</button></span>
         </label>
         <label class="f">股数<input id="f-qty" type="number" step="0.0001" min="0.0001" required placeholder="10"></label>
-        <label class="f">手续费 ($)<input id="f-fee" type="number" step="0.01" min="0" placeholder="0"></label>
+        <label class="f">买入手续费 ($)<input id="f-fee" type="number" step="0.01" min="0" placeholder="自动"></label>
         <button type="submit" id="addBtn">添加持仓</button>
       </form>
       <div class="err" id="addErr" role="alert"></div>
@@ -169,7 +184,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       <h2 id="sell-h">如果现在卖出</h2>
       <label class="f">持仓<select id="s-pos"></select></label>
       <label class="f">卖出价 ($)<input id="s-price" type="number" step="0.0001" min="0"></label>
-      <label class="f">卖出手续费 ($)<input id="s-fee" type="number" step="0.01" min="0" value="0"></label>
+      <label class="f">卖出手续费 ($)<input id="s-fee" type="number" step="0.01" min="0"></label>
       <div class="result" id="s-result" aria-live="polite"></div>
       <button type="button" id="s-sell" class="ghost">记录这笔卖出</button>
       <div class="err" id="sellErr" role="alert"></div>
@@ -223,7 +238,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var API = "https://api.twelvedata.com";
-  var LS = { pos: "hb.positions", key: "hb.apikey", auto: "hb.auto", hist: "hb.history", quotes: "hb.quotes", colors: "hb.colors", kview: "hb.kview" };
+  var LS = { fees: "hb.fees", pos: "hb.positions", key: "hb.apikey", auto: "hb.auto", hist: "hb.history", quotes: "hb.quotes", colors: "hb.colors", kview: "hb.kview" };
 
   // ---------- storage ----------
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -235,6 +250,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     key: load(LS.key, ""),
     auto: load(LS.auto, 60),
     colors: load(LS.colors, "cn"),
+    fees: load(LS.fees, { model: "ibkr_fixed", perOrder: 0, perShare: 0.005, min: 1, maxPct: 1, pct: 0, reg: true }),
     kview: load(LS.kview, { ticker: "", range: 130 })
   };
   function persist() { save(LS.pos, state.positions); save(LS.hist, state.history); save(LS.quotes, state.quotes); }
@@ -275,7 +291,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     });
   }
   function api(path, params, credits) {
-    if (!state.key) return Promise.reject(new Error("请先在“API 设置”里填写 key"));
+    if (!state.key) return Promise.reject(new Error("请先在“设置”里填写 key"));
     params.apikey = state.key;
     var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
     return waitForCredits(credits || 1).then(function () { return fetch(API + path + "?" + qs); })
@@ -380,6 +396,32 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
 
   // ---------- derived numbers ----------
   function openTickers() { var s = {}; state.positions.forEach(function (p) { if (p.status !== "sold") s[p.ticker] = 1; }); return Object.keys(s); }
+  // ---------- fees ----------
+  // US regulatory fees on stock trades (passed through by IBKR):
+  //   SEC Section 31: $20.60 per $1M of sale value (sells only; from 2026-04-04)
+  //   FINRA TAF: $0.000166 per share sold, max $8.30 per trade
+  //   FINRA CAT: $0.000003 per share, buys and sells
+  var REG = { sec: 20.60 / 1e6, taf: 0.000166, tafMax: 8.30, cat: 0.000003 };
+  function ceilCent(v) { return Math.ceil(v * 100 - 1e-9) / 100; }
+  function feeFor(side, qty, price) {
+    var f = state.fees, value = qty * price, comm = 0, reg = 0;
+    if (!(qty > 0) || !(price > 0)) return { total: 0, comm: 0, reg: 0 };
+    if (f.model === "ibkr_fixed") comm = Math.min(Math.max(0.005 * qty, 1), 0.01 * value);
+    else if (f.model === "custom") {
+      comm = (+f.perOrder || 0) + (+f.perShare || 0) * qty + (+f.pct || 0) / 100 * value;
+      if (+f.min > 0) comm = Math.max(comm, +f.min);
+      if (+f.maxPct > 0) comm = Math.min(comm, f.maxPct / 100 * value);
+    }
+    if (f.model !== "custom" || f.reg) {
+      reg += REG.cat * qty;
+      if (side === "sell") reg += ceilCent(REG.sec * value) + Math.min(ceilCent(REG.taf * qty), REG.tafMax);
+    }
+    comm = Math.round(comm * 100) / 100; reg = Math.round(reg * 100) / 100;
+    return { total: Math.round((comm + reg) * 100) / 100, comm: comm, reg: reg };
+  }
+  function sellFeeAt(p, price) { return feeFor("sell", p.qty, price).total; }
+  function feeText(side, qty, price) { var r = feeFor(side, qty, price); return "佣金 " + money(r.comm) + " + 监管费 " + money(r.reg); }
+
   function costOf(p) { return p.buyPrice * p.qty + (p.fee || 0); }
   function realizedOf(p) { return (p.sellPrice * p.qty - (p.sellFee || 0)) - costOf(p); }
   function currentPrice(p) {
@@ -400,7 +442,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       if (p.buyDate > date) return;
       if (p.status === "sold" && p.sellDate <= date) { total += realizedOf(p); return; }
       var px = priceOnDay(p, date);
-      total += px * p.qty - costOf(p); value += px * p.qty;
+      total += px * p.qty - sellFeeAt(p, px) - costOf(p); value += px * p.qty;
     });
     return { total: total, value: value };
   }
@@ -421,13 +463,13 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     var open = state.positions.filter(function (p) { return p.status !== "sold"; });
     var sold = state.positions.filter(function (p) { return p.status === "sold"; });
     var cost = 0, value = 0, real = 0, live = false;
-    open.forEach(function (p) { var c = currentPrice(p); cost += costOf(p); value += c.price * p.qty; live = live || c.live; });
+    open.forEach(function (p) { var c = currentPrice(p); cost += costOf(p); value += c.price * p.qty - sellFeeAt(p, c.price); live = live || c.live; });
     sold.forEach(function (p) { real += realizedOf(p); });
     var unreal = value - cost;
     $("t-cost").textContent = money(cost);
     $("t-open").textContent = open.length ? open.length + " 笔持仓中" : "暂无持仓";
     $("t-value").textContent = money(value);
-    $("t-asof").textContent = open.length ? (live ? "按实时价" : "按最近收盘价") : "—";
+    $("t-asof").textContent = open.length ? (live ? "按实时价，已扣卖出手续费" : "按最近收盘价，已扣卖出手续费") : "—";
     setVal($("t-unreal"), signed(unreal), unreal);
     setVal($("t-unreal-pct"), cost ? pct(unreal / cost) : "0.00%", unreal);
     setVal($("t-real"), signed(real), real);
@@ -466,7 +508,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       } else {
         var c = currentPrice(p);
         pc.appendChild(document.createTextNode(money(c.price))); pc.appendChild(el("span", { class: "stale" }, c.label));
-        value = c.price * p.qty; gl = value - costOf(p); held = daysBetween(p.buyDate, todayET());
+        value = c.price * p.qty; gl = value - sellFeeAt(p, c.price) - costOf(p); held = daysBetween(p.buyDate, todayET());
       }
       tr.appendChild(pc);
       tr.appendChild(el("td", null, money(value)));
@@ -504,24 +546,27 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     var pos = open.filter(function (p) { return p.id === sel.value; })[0] || open[0];
     sel.value = pos.id;
     // Follow the live price unless the viewer typed their own.
-    if (ticketPos !== pos.id || !priceTyped) { $("s-price").value = round4(currentPrice(pos).price); ticketPos = pos.id; priceTyped = false; }
+    if (ticketPos !== pos.id || !priceTyped) { $("s-price").value = round4(currentPrice(pos).price); ticketPos = pos.id; priceTyped = false; feeTyped = false; }
     calcTicket();
   }
-  var priceTyped = false;
+  var priceTyped = false, feeTyped = false;
   function round4(v) { return Math.round(v * 10000) / 10000; }
   function calcTicket() {
     var pos = state.positions.filter(function (p) { return p.id === $("s-pos").value; })[0];
     var box = $("s-result"); box.textContent = "";
     if (!pos) return;
-    var px = num($("s-price").value), fee = num($("s-fee").value) || 0;
+    var px = num($("s-price").value);
     if (!(px >= 0)) { box.appendChild(el("span", { class: "status" }, "请输入卖出价。")); return; }
+    if (!feeTyped) $("s-fee").value = sellFeeAt(pos, px).toFixed(2);
+    var fee = num($("s-fee").value) || 0;
     var proceeds = px * pos.qty - fee, cost = costOf(pos), gl = proceeds - cost, days = Math.max(1, daysBetween(pos.buyDate, todayET()));
     box.appendChild(el("span", { class: "status" }, priceTyped ? "按你输入的价格卖出，能赚" : "按当前价格卖出，能赚"));
     box.appendChild(el("div", { class: "big " + cls(gl) }, signed(gl)));
     function row(a, b, c) { var r = el("div", { class: "row" }); r.appendChild(el("span", null, a)); r.appendChild(el("span", { class: "num " + (c || "") }, b)); box.appendChild(r); }
     row("收益率", pct(gl / cost), cls(gl));
-    row("卖出可得", money(proceeds));
-    row("当初花费", money(cost));
+    row("卖出可得（扣费后）", money(proceeds));
+    row("当初花费（含买入费）", money(cost));
+    row("买卖手续费合计", money((pos.fee || 0) + fee));
     row("每股差价", signed(px - pos.buyPrice), cls(px - pos.buyPrice));
     row("持有天数", String(days));
     var ann = Math.pow(proceeds / cost, 365 / days) - 1;
@@ -529,7 +574,12 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   }
   $("s-pos").addEventListener("change", function () { ticketPos = null; priceTyped = false; renderTicket(); });
   $("s-price").addEventListener("input", function () { priceTyped = true; calcTicket(); });
-  $("s-fee").addEventListener("input", calcTicket);
+  $("s-fee").addEventListener("input", function () { feeTyped = $("s-fee").value !== ""; calcTicket(); });
+  function updateBuyFeeHint() {
+    var q = num($("f-qty").value), px = num($("f-price").value);
+    $("f-fee").placeholder = q > 0 && px > 0 ? "自动 " + feeFor("buy", q, px).total.toFixed(2) : "自动";
+  }
+  ["f-qty", "f-price"].forEach(function (id) { $(id).addEventListener("input", updateBuyFeeHint); });
 
   // ---------- K-line ----------
   function kTickers() { var s = {}, out = []; state.positions.forEach(function (p) { if (!s[p.ticker]) { s[p.ticker] = 1; out.push(p.ticker); } }); return out; }
@@ -782,14 +832,15 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   $("addForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var err = $("addErr");
-    var t = cleanTicker($("f-ticker").value), d = $("f-date").value, px = num($("f-price").value), q = num($("f-qty").value), fee = num($("f-fee").value) || 0;
+    var t = cleanTicker($("f-ticker").value), d = $("f-date").value, px = num($("f-price").value), q = num($("f-qty").value), feeTyped = $("f-fee").value !== "", fee = num($("f-fee").value) || 0;
     if (!t) { err.textContent = "请填写股票代码，例如 AAPL。"; return; }
     if (!d || d > todayET()) { err.textContent = "买入日期不能晚于今天（美东时间）。"; return; }
     if (!(q > 0)) { err.textContent = "股数必须大于 0。"; return; }
     var go = function (price) {
+      if (!feeTyped) fee = feeFor("buy", q, price).total;
       state.positions.push({ id: uid(), ticker: t, buyDate: d, buyPrice: price, qty: q, fee: fee, status: "open" });
       persist();
-      $("f-ticker").value = ""; $("f-price").value = ""; $("f-qty").value = ""; $("f-fee").value = "";
+      $("f-ticker").value = ""; $("f-price").value = ""; $("f-qty").value = ""; $("f-fee").value = ""; updateBuyFeeHint();
       render(); refreshAll();
     };
     if (px > 0) { err.textContent = ""; go(px); }
@@ -810,7 +861,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     }
     b.classList.remove("armed"); b.textContent = "记录这笔卖出";
     pos.status = "sold"; pos.sellDate = todayET(); pos.sellPrice = px; pos.sellFee = fee;
-    persist(); ticketPos = null; priceTyped = false; render();
+    persist(); ticketPos = null; priceTyped = false; feeTyped = false; render();
   });
 
   function armDelete(btn, p) {
@@ -843,6 +894,22 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     }).catch(function (e) { msg.className = "err"; msg.textContent = apiError(e); setLive("err", "连接失败"); });
   });
   $("refreshBtn").addEventListener("click", function () { refreshAll(); });
+
+  function fillFeeForm() {
+    var f = state.fees;
+    $("fee-model").value = f.model; $("fee-order").value = f.perOrder; $("fee-share").value = f.perShare;
+    $("fee-min").value = f.min; $("fee-max").value = f.maxPct; $("fee-pct").value = f.pct || 0; $("fee-reg").value = f.reg ? "1" : "0";
+    Array.prototype.forEach.call(document.querySelectorAll(".fee-c"), function (e) { e.hidden = f.model !== "custom"; });
+    $("feeNote").textContent = "示例：以 $350 买入 10 股，买入费 " + money(feeFor("buy", 10, 350).total) + "（" + feeText("buy", 10, 350) + "）；卖出费 " + money(feeFor("sell", 10, 350).total) + "（" + feeText("sell", 10, 350) + "）。监管费：SEC 每卖出 $100 万收 $20.60，FINRA 每卖出 1 股收 $0.000166（每单最多 $8.30），CAT 每股 $0.000003。已添加的持仓保留当时记录的买入费。";
+  }
+  function readFeeForm() {
+    var m = $("fee-model").value, f = { model: m, perOrder: num($("fee-order").value) || 0, perShare: num($("fee-share").value) || 0, min: num($("fee-min").value) || 0, maxPct: num($("fee-max").value) || 0, pct: num($("fee-pct").value) || 0, reg: $("fee-reg").value === "1" };
+    state.fees = f; save(LS.fees, f); fillFeeForm(); updateBuyFeeHint(); feeTyped = false; render();
+  }
+  $("fee-model").addEventListener("change", readFeeForm);
+  Array.prototype.forEach.call(document.querySelectorAll("#feeForm input, #fee-reg"), function (e) { e.addEventListener("change", readFeeForm); });
+  $("feeForm").addEventListener("submit", function (ev) { ev.preventDefault(); readFeeForm(); });
+  fillFeeForm();
 
   // backup
   $("exportBtn").addEventListener("click", function () {
