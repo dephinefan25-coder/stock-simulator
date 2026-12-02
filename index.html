@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Holdbook 美股模拟持仓</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0f1b2d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
 /* Layout: collapsible settings rail on the left; main column = top bar, portfolio hero with P/L curve,
    K-line + sell ticket, positions ledger, news. Dark-first trading-desk look, light theme available. */
@@ -415,6 +418,71 @@ td.actions { white-space: nowrap; }
 .fund-eps { margin-top: 16px; }
 .fund-eps svg { width: 100%; height: 170px; display: block; }
 .fund-desc { font-size: 0.78rem; color: var(--faint); margin-top: 14px; }
+/* ===== Round 4: deep, muted palette (navy / slate), squarer shapes, Inter type ===== */
+:root, :root[data-theme="light"], :root:not([data-theme="dark"]) {
+  --bg: #eef1f5; --bg-glow: transparent; --surface: #ffffff; --surface-2: #f6f8fa; --surface-3: #eceff3;
+  --line: #dbe0e7; --line-soft: #e7ebf0; --ink: #0f1b2d; --muted: #536176; --faint: #8b97a8;
+  --accent: #1f3a5f; --accent-2: #2c5282; --accent-soft: rgba(31, 58, 95, 0.08);
+  --green: #18794e; --green-soft: rgba(24, 121, 78, 0.09); --red: #b93a2b; --red-soft: rgba(185, 58, 43, 0.09);
+  --mint: #e4eee9; --mint-ink: #2d6a4f; --peach: #f1e8e5; --peach-ink: #8c4a3b; --sky: #e5ebf2; --sky-ink: #2c5282; --lemon: #eeebe3; --lemon-ink: #6e6047; --lav: #e8eaf0; --lav-ink: #3d4a63;
+  --hero-a: #0f1b2d; --hero-b: #1a2c46; --hero-c: #26405f;
+  --shadow: 0 1px 2px rgba(15, 27, 45, 0.05), 0 8px 24px -18px rgba(15, 27, 45, 0.25);
+  --radius: 12px;
+  --font-display: "Inter", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --font-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0e15; --bg-glow: transparent; --surface: #111723; --surface-2: #161d2b; --surface-3: #1d2534;
+    --line: #273041; --line-soft: #1f2735; --ink: #e6ebf2; --muted: #9aa6b8; --faint: #677387;
+    --accent: #7d9cc6; --accent-2: #a3bbdc; --accent-soft: rgba(125, 156, 198, 0.14);
+    --green: #3fb37f; --green-soft: rgba(63, 179, 127, 0.12); --red: #e0614f; --red-soft: rgba(224, 97, 79, 0.12);
+    --mint: rgba(63, 179, 127, 0.12); --mint-ink: #6cc59c; --peach: rgba(224, 97, 79, 0.12); --peach-ink: #e98d7f; --sky: rgba(125, 156, 198, 0.14); --sky-ink: #a3bbdc; --lemon: rgba(190, 170, 120, 0.12); --lemon-ink: #c9b88e; --lav: rgba(150, 160, 190, 0.12); --lav-ink: #b4bdd1;
+    --hero-a: #13213a; --hero-b: #182a47; --hero-c: #1f3658;
+    --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 30px -18px rgba(0,0,0,0.75);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0e15; --bg-glow: transparent; --surface: #111723; --surface-2: #161d2b; --surface-3: #1d2534;
+  --line: #273041; --line-soft: #1f2735; --ink: #e6ebf2; --muted: #9aa6b8; --faint: #677387;
+  --accent: #7d9cc6; --accent-2: #a3bbdc; --accent-soft: rgba(125, 156, 198, 0.14);
+  --green: #3fb37f; --green-soft: rgba(63, 179, 127, 0.12); --red: #e0614f; --red-soft: rgba(224, 97, 79, 0.12);
+  --mint: rgba(63, 179, 127, 0.12); --mint-ink: #6cc59c; --peach: rgba(224, 97, 79, 0.12); --peach-ink: #e98d7f; --sky: rgba(125, 156, 198, 0.14); --sky-ink: #a3bbdc; --lemon: rgba(190, 170, 120, 0.12); --lemon-ink: #c9b88e; --lav: rgba(150, 160, 190, 0.12); --lav-ink: #b4bdd1;
+  --hero-a: #13213a; --hero-b: #182a47; --hero-c: #1f3658;
+  --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 30px -18px rgba(0,0,0,0.75);
+  color-scheme: dark;
+}
+:root[data-theme="dark"] button:not(.ghost):not(.danger):not(.chip):not(.x):not(.icon), :root[data-theme="dark"] .tabs a[aria-current="page"] { color: #0a0e15; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) button:not(.ghost):not(.danger):not(.chip):not(.x):not(.icon), :root:not([data-theme]) .tabs a[aria-current="page"] { color: #0a0e15; } }
+body { letter-spacing: -0.005em; }
+button, button.sm { border-radius: 8px; }
+button.gold { box-shadow: none; }
+button.icon { border-radius: 8px; }
+input, select { border-radius: 8px; }
+.logo { display: block; width: 36px; height: 36px; background: none; box-shadow: none; border-radius: 9px; }
+.group { border-radius: 10px; }
+.badge { border-radius: 8px; }
+.tabs { border-radius: 10px; padding: 3px; }
+.tabs a { border-radius: 7px; }
+.tab-ink { top: 3px; bottom: 3px; border-radius: 7px; box-shadow: none; }
+.chip { border-radius: 7px; }
+.ranges, .ranges button { border-radius: 8px; }
+.pill, .news .tag, .stock .hold-tag { border-radius: 5px; }
+dialog { border-radius: 14px; }
+.fund-group { border-radius: 10px; }
+.fund-logo { border-radius: 10px; }
+.hero-card { background: linear-gradient(150deg, var(--hero-a), var(--hero-b) 60%, var(--hero-c)); box-shadow: 0 18px 36px -24px rgba(15, 27, 45, 0.8); }
+.hero-card::after { background: none; border: 1px solid rgba(255, 255, 255, 0.06); }
+.hero-card::before { display: none; }
+.hero-card .delta { box-shadow: none; border-radius: 6px; }
+.stat .ic { border-radius: 8px; width: 30px; height: 30px; }
+.stock .s-tk::before { border-radius: 8px; width: 30px; height: 30px; }
+.stock.add { border-width: 1px; border-color: var(--line); color: var(--muted); }
+.stock.add:hover { color: var(--accent); }
+.gold-edge { box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
+.range52 .mark { border-color: var(--ink); }
 </style>
 </head>
 <body>
@@ -422,7 +490,7 @@ td.actions { white-space: nowrap; }
   <aside class="side" id="side" aria-label="设置">
     <div class="side-inner">
       <div class="brand">
-        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-6 4 3 7-9"/><path d="M15 5h5v5"/></svg></span>
+        <img class="logo" src="favicon.svg" alt="" aria-hidden="true">
         <div><b>Holdbook</b><small>美股模拟持仓 · 不涉及真实交易</small></div>
       </div>
 
