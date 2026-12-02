@@ -234,6 +234,82 @@ dialog[open] { animation: pop 0.18s ease-out; }
   .dlg form { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+
+/* ===== round 2: black & gold, cards, section navigation ===== */
+:root {
+  --gold: #d9b56c; --gold-2: #f2dca6; --gold-3: #a8823c; --gold-soft: rgba(217, 181, 108, 0.13);
+  --accent: var(--gold); --accent-2: var(--gold-2); --accent-soft: var(--gold-soft);
+  --bg: #090b10; --bg-glow: #1c1a14; --surface: #10131a; --surface-2: #151a23; --surface-3: #1c222d; --line: #262d39; --line-soft: #1b212b;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --gold: #a77b26; --gold-2: #8a6318; --gold-3: #c99a42; --gold-soft: rgba(167, 123, 38, 0.11); --bg-glow: #f3e9d2; }
+}
+:root[data-theme="light"] { --gold: #a77b26; --gold-2: #8a6318; --gold-3: #c99a42; --gold-soft: rgba(167, 123, 38, 0.11); --bg-glow: #f3e9d2; }
+button { background: linear-gradient(135deg, var(--gold-2), var(--gold) 55%, var(--gold-3)); color: #17120a; }
+button.gold { box-shadow: 0 6px 20px -8px var(--gold); }
+.logo { background: linear-gradient(135deg, var(--gold-2), var(--gold-3)); box-shadow: 0 6px 18px -6px var(--gold); }
+.logo svg { stroke: #17120a; }
+
+/* top navigation */
+.tabs { position: relative; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a { position: relative; padding: 8px 14px; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: 0.9rem; white-space: nowrap; transition: color 0.15s, background 0.15s; }
+.tabs a:hover { color: var(--ink); background: var(--surface-2); }
+.tabs a[aria-current="page"] { color: var(--gold-2); }
+.tab-ink { position: absolute; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--gold-3), var(--gold-2)); transition: left 0.25s ease, width 0.25s ease; }
+.page { display: flex; flex-direction: column; gap: 18px; animation: pageIn 0.28s ease-out; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: -6px; }
+.sec-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.more { color: var(--gold); text-decoration: none; font-size: 0.82rem; }
+.more:hover { color: var(--gold-2); }
+
+/* cards */
+.card { background: linear-gradient(160deg, var(--surface-2), var(--surface) 60%); transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+.card.lift:hover, .stock:hover, .stat:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.gold-edge, .hero-card { position: relative; border: 1px solid transparent; background: linear-gradient(160deg, var(--surface-2), var(--surface)) padding-box, linear-gradient(140deg, var(--gold-2), color-mix(in srgb, var(--gold) 20%, transparent) 40%, color-mix(in srgb, var(--gold-3) 50%, transparent)) border-box; }
+.ov-top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; }
+.hero-card { gap: 8px; overflow: hidden; }
+.hero-card::after { content: ""; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, var(--gold-soft), transparent 70%); pointer-events: none; }
+.hero-value { font-family: var(--font-num); font-size: 2.7rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; background: linear-gradient(120deg, var(--gold-2), var(--gold) 50%, var(--gold-3)); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; }
+.delta { display: flex; gap: 10px; align-items: baseline; font-family: var(--font-num); font-size: 1.1rem; font-weight: 600; }
+.spark-hero { margin-top: 6px; height: 70px; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stat-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat { padding: 16px; gap: 3px; position: relative; }
+.stat .ic { position: absolute; right: 14px; top: 12px; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--gold); background: var(--gold-soft); font-size: 0.85rem; }
+.stat .label { font-size: 0.76rem; color: var(--muted); }
+.stat .value { font-family: var(--font-num); font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .note { font-size: 0.72rem; color: var(--faint); font-family: var(--font-num); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.stock-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.stock { cursor: pointer; padding: 16px; gap: 6px; text-align: left; font: inherit; color: var(--ink); border: 1px solid var(--line-soft); }
+.stock .s-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.stock .s-tk { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.01em; }
+.stock .s-px { font-family: var(--font-num); font-size: 0.95rem; }
+.stock .s-sub { font-size: 0.72rem; color: var(--faint); font-family: var(--font-num); }
+.stock .s-pl { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-num); font-weight: 600; }
+.stock svg { display: block; width: 100%; height: 46px; }
+.stock.add { display: grid; place-items: center; min-height: 150px; border: 1px dashed color-mix(in srgb, var(--gold) 40%, var(--line)); background: transparent; color: var(--gold); font-weight: 600; box-shadow: none; }
+.stock.add:hover { background: var(--gold-soft); }
+.ov-bottom { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.news.mini article { grid-template-columns: minmax(0, 1fr); }
+.news.mini img, .news.mini p { display: none; }
+.news.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.news.cards article { margin: 0; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--line-soft); background: var(--surface-2); border-radius: 12px; padding: 14px; align-content: start; transition: transform 0.18s, border-color 0.18s; }
+.news.cards article:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--surface-2); }
+.news.cards article:last-child { border-bottom: 1px solid var(--line-soft); }
+.news.cards img { grid-column: 1; grid-row: 1; width: 100%; height: 140px; margin-bottom: 6px; }
+.news.cards p { -webkit-line-clamp: 3; }
+@media (max-width: 1000px) { .ov-top, .ov-bottom { grid-template-columns: minmax(0, 1fr); } .stat-grid.four { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 860px) {
+  .top { gap: 8px; }
+  .tabs { order: 6; width: 100%; }
+  .tabs a { padding: 7px 11px; font-size: 0.86rem; }
+  .top .pills { order: 7; }
+  .hero-value { font-size: 2.1rem; }
+  .news.cards img { display: block; }
+}
 </style>
 </head>
 <body>
@@ -302,44 +378,87 @@ dialog[open] { animation: pop 0.18s ease-out; }
   <main class="main">
     <header class="top">
       <button type="button" class="icon" id="sideToggle" aria-label="打开或收起设置菜单" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-      <h1>我的模拟持仓</h1>
+      <nav class="tabs" id="tabs" aria-label="页面">
+        <a href="#overview" data-page="overview">总览</a>
+        <a href="#holdings" data-page="holdings">持仓</a>
+        <a href="#chart" data-page="chart">K 线</a>
+        <a href="#news" data-page="news">新闻</a>
+        <a href="#record" data-page="record">盈亏记录</a>
+        <span class="tab-ink" id="tabInk" aria-hidden="true"></span>
+      </nav>
       <div class="spacer"></div>
       <div class="pills">
         <span class="badge" id="mkt"><span class="dot" id="mktDot"></span><span id="mktText">美股状态</span></span>
         <span class="badge"><span class="dot" id="liveDot"></span><span id="liveText">未连接</span></span>
       </div>
       <button type="button" class="ghost sm" id="refreshBtn">刷新</button>
-      <button type="button" class="sm" id="addOpen">＋ 添加持仓</button>
+      <button type="button" class="sm gold" id="addOpen">＋ 添加持仓</button>
     </header>
 
     <div class="content">
-      <section class="card hero" aria-label="账户总览">
-        <div class="hero-num">
-          <span class="eyebrow">现在全部卖出可得</span>
-          <span class="value" id="t-value">$0.00</span>
-          <div class="delta"><span id="t-unreal">$0.00</span><span id="t-unreal-pct">0.00%</span></div>
-          <span class="status" id="t-asof">—</span>
-          <div class="stats">
-            <div class="stat"><span class="label">持仓成本</span><span class="value" id="t-cost">$0.00</span><span class="note" id="t-open">暂无持仓</span></div>
-            <div class="stat"><span class="label">已实现盈亏</span><span class="value" id="t-real">$0.00</span><span class="note" id="t-real-n">已卖出 0 笔</span></div>
-            <div class="stat" style="grid-column: 1 / -1"><span class="label">最近一个交易日盈亏变化</span><span class="value" id="t-day">$0.00</span><span class="note" id="t-day-d">需要至少两个交易日</span></div>
+      <!-- 总览 -->
+      <section class="page" data-page="overview" aria-label="总览">
+        <div class="ov-top">
+          <article class="card hero-card">
+            <span class="eyebrow">现在全部卖出可得</span>
+            <span class="hero-value" id="t-value">$0.00</span>
+            <div class="delta"><span id="t-unreal">$0.00</span><span id="t-unreal-pct">0.00%</span></div>
+            <span class="status" id="t-asof">—</span>
+            <div class="spark-hero" id="heroSpark"></div>
+          </article>
+          <div class="stat-grid">
+            <article class="card stat"><span class="ic" aria-hidden="true">◇</span><span class="label">持仓成本</span><span class="value" id="t-cost">$0.00</span><span class="note" id="t-open">暂无持仓</span></article>
+            <article class="card stat"><span class="ic" aria-hidden="true">✓</span><span class="label">已实现盈亏</span><span class="value" id="t-real">$0.00</span><span class="note" id="t-real-n">已卖出 0 笔</span></article>
+            <article class="card stat"><span class="ic" aria-hidden="true">↗</span><span class="label">最近交易日变化</span><span class="value" id="t-day">$0.00</span><span class="note" id="t-day-d">需要至少两个交易日</span></article>
+            <article class="card stat"><span class="ic" aria-hidden="true">★</span><span class="label">表现最好</span><span class="value" id="t-best">—</span><span class="note" id="t-best-n">按收益率</span></article>
           </div>
         </div>
-        <div class="hero-chart">
-          <div class="card-head">
-            <h2 id="hist-h">累计盈亏</h2>
-            <div class="legend"><span><i style="background:var(--accent)"></i>已实现 + 浮动（扣手续费）</span><span><i style="background:var(--gain)"></i>当日涨</span><span><i style="background:var(--loss)"></i>当日跌</span></div>
-          </div>
-          <div class="chartbox" id="chart"></div>
-          <details>
-            <summary>逐日明细</summary>
-            <div class="tablebox" id="histTable" style="margin-top:10px; max-height: 360px; overflow-y: auto"></div>
-          </details>
+
+        <div class="sec-head"><h2>我的股票</h2><a href="#holdings" class="more">查看全部持仓 →</a></div>
+        <div class="stock-cards" id="stockCards"></div>
+
+        <div class="ov-bottom">
+          <article class="card">
+            <div class="card-head">
+              <h2 id="hist-h">累计盈亏</h2>
+              <div class="legend"><span><i style="background:var(--accent)"></i>已实现 + 浮动（扣手续费）</span><span><i style="background:var(--gain)"></i>当日涨</span><span><i style="background:var(--loss)"></i>当日跌</span></div>
+            </div>
+            <div class="chartbox" id="chart"></div>
+          </article>
+          <article class="card">
+            <div class="card-head"><h2>最新消息</h2><a href="#news" class="more">更多 →</a></div>
+            <div class="news mini" id="newsMini"></div>
+          </article>
         </div>
       </section>
 
-      <div class="grid">
-        <section class="card" aria-labelledby="k-h">
+      <!-- 持仓 -->
+      <section class="page" data-page="holdings" aria-label="持仓" hidden>
+        <div class="grid">
+          <article class="card" aria-labelledby="pos-h">
+            <div class="card-head">
+              <h2 id="pos-h">持仓明细</h2>
+              <span class="status">点一行选中股票，K 线和卖出试算会跟着切换</span>
+            </div>
+            <div class="tablebox" id="posBox"></div>
+          </article>
+          <aside class="card ticket gold-edge" aria-labelledby="sell-h">
+            <h2 id="sell-h">如果现在卖出</h2>
+            <label class="f">持仓<select id="s-pos"></select></label>
+            <div class="two">
+              <label class="f">卖出价 ($)<input id="s-price" type="number" step="0.0001" min="0"></label>
+              <label class="f">卖出手续费 ($)<input id="s-fee" type="number" step="0.01" min="0"></label>
+            </div>
+            <div class="result" id="s-result" aria-live="polite"></div>
+            <button type="button" id="s-sell" class="ghost">记录这笔卖出</button>
+            <div class="err" id="sellErr" role="alert"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- K 线 -->
+      <section class="page" data-page="chart" aria-label="K 线" hidden>
+        <article class="card" aria-labelledby="k-h">
           <div class="card-head">
             <h2 id="k-h">K 线</h2>
             <div class="legend"><span><i style="background:#e0b23c"></i>MA5</span><span><i style="background:#a07cff"></i>MA20</span><span><i style="background:#2bb3cf"></i>MA60</span><span>▲ 买入 ▼ 卖出 ┄ 买入价</span></div>
@@ -356,39 +475,31 @@ dialog[open] { animation: pop 0.18s ease-out; }
           </div>
           <div class="chartbox" id="kchart"></div>
           <div class="err" id="kErr" role="alert"></div>
-        </section>
-
-        <aside class="card ticket" aria-labelledby="sell-h">
-          <h2 id="sell-h">如果现在卖出</h2>
-          <label class="f">持仓<select id="s-pos"></select></label>
-          <div class="two">
-            <label class="f">卖出价 ($)<input id="s-price" type="number" step="0.0001" min="0"></label>
-            <label class="f">卖出手续费 ($)<input id="s-fee" type="number" step="0.01" min="0"></label>
-          </div>
-          <div class="result" id="s-result" aria-live="polite"></div>
-          <button type="button" id="s-sell" class="ghost">记录这笔卖出</button>
-          <div class="err" id="sellErr" role="alert"></div>
-        </aside>
-      </div>
-
-      <section class="card" aria-labelledby="pos-h">
-        <div class="card-head">
-          <h2 id="pos-h">持仓</h2>
-          <span class="status">点一行，K 线、新闻和卖出试算会切换到这只股票</span>
-        </div>
-        <div class="tablebox" id="posBox"></div>
+        </article>
       </section>
 
-      <section class="card" aria-labelledby="news-h">
-        <div class="card-head">
-          <h2 id="news-h">公司新闻</h2>
-          <span class="status" id="newsStatus">最近 7 天 · 来源 Finnhub</span>
-        </div>
-        <div class="kbar">
-          <div class="chips" id="newsChips" role="group" aria-label="选择新闻范围"></div>
-          <button type="button" class="ghost sm" id="newsRefresh">刷新新闻</button>
-        </div>
-        <div class="news" id="newsList"></div>
+      <!-- 新闻 -->
+      <section class="page" data-page="news" aria-label="新闻" hidden>
+        <article class="card" aria-labelledby="news-h">
+          <div class="card-head">
+            <h2 id="news-h">公司新闻</h2>
+            <span class="status" id="newsStatus">最近 7 天 · 来源 Finnhub</span>
+          </div>
+          <div class="kbar">
+            <div class="chips" id="newsChips" role="group" aria-label="选择新闻范围"></div>
+            <button type="button" class="ghost sm" id="newsRefresh">刷新新闻</button>
+          </div>
+          <div class="news cards" id="newsList"></div>
+        </article>
+      </section>
+
+      <!-- 盈亏记录 -->
+      <section class="page" data-page="record" aria-label="盈亏记录" hidden>
+        <div class="stat-grid four" id="recStats"></div>
+        <article class="card">
+          <div class="card-head"><h2>逐日盈亏</h2><span class="status">每个交易日按收盘价计算，已扣买卖手续费</span></div>
+          <div class="tablebox" id="histTable"></div>
+        </article>
       </section>
     </div>
   </main>
@@ -651,7 +762,26 @@ dialog[open] { animation: pop 0.18s ease-out; }
   }
 
   // ---------- render ----------
-  function render() { renderTiles(); renderPositions(); renderTicket(); renderKline(); renderNews(); renderHistory(); }
+  function renderCards() {
+    var box = $("stockCards"); box.textContent = "";
+    state.positions.filter(function (p) { return p.status !== "sold"; }).forEach(function (p) {
+      var c = currentPrice(p), gl = c.price * p.qty - sellFeeAt(p, c.price) - costOf(p);
+      var b = el("button", { type: "button", class: "card stock" + (p.ticker === selTicker() ? " gold-edge" : ""), "aria-label": p.ticker + " 查看 K 线" });
+      var top = el("div", { class: "s-top" }); top.appendChild(el("span", { class: "s-tk" }, p.ticker)); top.appendChild(el("span", { class: "s-px" }, money(c.price))); b.appendChild(top);
+      b.appendChild(el("span", { class: "s-sub" }, fmtQty(p.qty) + " 股 · 成本 " + money(p.buyPrice) + " · " + c.label));
+      var sp = el("div", { style: "height:46px" }); b.appendChild(sp);
+      var h = state.history[p.ticker], closes = h ? Object.keys(h.closes).sort().slice(-30).map(function (d) { return h.closes[d]; }) : [];
+      if (closes.length && c.live) closes.push(c.price);
+      drawSpark(sp, closes, false);
+      var pl = el("div", { class: "s-pl" }); pl.appendChild(el("span", { class: cls(gl) }, signed(gl))); pl.appendChild(el("span", { class: "pill " + (cls(gl) || "flat") }, pct(gl / costOf(p)))); b.appendChild(pl);
+      b.addEventListener("click", function () { selectPosition(p); location.hash = "#chart"; });
+      box.appendChild(b);
+    });
+    var add = el("button", { type: "button", class: "card stock add" }, "＋ 添加一只股票");
+    add.addEventListener("click", function () { openAdd(); });
+    box.appendChild(add);
+  }
+  function render() { renderCards(); renderTiles(); renderPositions(); renderTicket(); renderKline(); renderNews(); renderHistory(); }
 
   function renderTiles() {
     var open = state.positions.filter(function (p) { return p.status !== "sold"; });
@@ -668,6 +798,9 @@ dialog[open] { animation: pop 0.18s ease-out; }
     setVal($("t-unreal-pct"), cost ? pct(unreal / cost) : "0.00%", unreal);
     setVal($("t-real"), signed(real), real);
     $("t-real-n").textContent = "已卖出 " + sold.length + " 笔";
+    var best = null;
+    open.forEach(function (p) { var c = currentPrice(p), r = (c.price * p.qty - sellFeeAt(p, c.price) - costOf(p)) / costOf(p); if (!best || r > best.r) best = { t: p.ticker, r: r }; });
+    setVal($("t-best"), best ? best.t + " " + pct(best.r) : "—", best ? best.r : 0);
     var dates = historyDates();
     if (dates.length >= 2) {
       var a = totalOn(dates[dates.length - 2]).total, b = totalOn(dates[dates.length - 1]).total;
@@ -987,6 +1120,7 @@ dialog[open] { animation: pop 0.18s ease-out; }
       chips.appendChild(b);
     });
     list.textContent = "";
+    renderNewsMini();
     function empty(strong, text) { var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, strong)); if (text) e.appendChild(document.createTextNode(text)); list.appendChild(e); }
     if (!state.newsKey) { empty("填写 Finnhub key 后显示新闻", "在 finnhub.io 免费注册，把 API key 填到“设置”里的“Finnhub API key”。"); return; }
     if (!tick.length) { empty("添加持仓后显示相关公司新闻", "也可以在 K 线图里查看任意代码，这里会一起显示它的新闻。"); return; }
@@ -999,18 +1133,31 @@ dialog[open] { animation: pop 0.18s ease-out; }
     $("newsStatus").textContent = newsErr ? newsErr : (loading ? "正在加载新闻…" : "最近 7 天 · 来源 Finnhub");
     $("newsStatus").className = newsErr ? "err" : "status";
     if (!items.length) { if (!loading) empty("最近 7 天没有新闻", "Finnhub 免费版主要覆盖北美上市公司。"); else empty("正在加载新闻…"); return; }
-    items.forEach(function (n) {
+    items.forEach(function (n) { list.appendChild(newsItem(n, want.length > 1)); });
+  }
+  function newsItem(n, showTag) {
       var a = el("article");
       var h = el("h3"), link = /^https:\/\//.test(n.url) ? el("a", { href: n.url, target: "_blank", rel: "noopener noreferrer" }, n.headline) : el("span", null, n.headline);
       h.appendChild(link); a.appendChild(h);
       var m = el("div", { class: "meta" });
-      if (want.length > 1) m.appendChild(el("span", { class: "tag" }, n.t));
+      if (showTag) m.appendChild(el("span", { class: "tag" }, n.t));
       m.appendChild(el("span", null, n.source)); m.appendChild(el("span", null, relTime(n.time)));
       a.appendChild(m);
       if (n.summary) a.appendChild(el("p", null, n.summary));
       if (/^https:\/\//.test(n.image)) { var img = el("img", { src: n.image, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }); img.addEventListener("error", function () { img.remove(); }); a.appendChild(img); }
-      list.appendChild(a);
-    });
+      return a;
+  }
+  function renderNewsMini() {
+    var box = $("newsMini"), tick = newsTickers(); box.textContent = "";
+    function empty(t) { box.appendChild(el("div", { class: "empty" }, t)); }
+    if (!state.newsKey) { empty("在左侧设置里填写 Finnhub key 后显示新闻。"); return; }
+    if (!tick.length) { empty("添加持仓后显示相关新闻。"); return; }
+    tick.forEach(function (t) { fetchNews(t, false); });
+    var items = [];
+    tick.forEach(function (t) { if (newsCache[t]) items = items.concat(newsCache[t].items); });
+    items.sort(function (a, b) { return b.time - a.time; });
+    if (!items.length) { empty("正在加载或最近 7 天没有新闻。"); return; }
+    items.slice(0, 5).forEach(function (n) { box.appendChild(newsItem(n, true)); });
   }
   $("newsRefresh").addEventListener("click", function () {
     var tick = newsTickers(), want = state.newsView === "*" || tick.indexOf(state.newsView) < 0 ? tick : [state.newsView];
@@ -1024,11 +1171,14 @@ dialog[open] { animation: pop 0.18s ease-out; }
       var e = el("div", { class: "empty" });
       e.appendChild(el("strong", null, "添加持仓后，这里会出现每日盈亏曲线"));
       e.appendChild(document.createTextNode("买入日期选在过去，会自动补算从那天起每个交易日的盈亏。"));
-      box.appendChild(e); return;
+      box.appendChild(e); $("heroSpark").textContent = ""; $("recStats").textContent = "";
+      var e2 = el("div", { class: "empty" }, "还没有盈亏记录。"); tbox.appendChild(e2); return;
     }
     var pts = dates.map(function (d) { var r = totalOn(d); return { d: d, v: r.total, value: r.value }; });
     pts.forEach(function (p, i) { p.chg = i ? p.v - pts[i - 1].v : 0; });
     drawChart(box, pts);
+    drawSpark($("heroSpark"), pts.slice(-90).map(function (p) { return p.v; }), true);
+    renderRecStats(pts);
     var t = el("table"), hr = el("tr");
     ["日期", "持仓市值", "累计盈亏", "当日变化"].forEach(function (h) { hr.appendChild(el("th", null, h)); });
     var th = el("thead"); th.appendChild(hr); t.appendChild(th);
@@ -1042,6 +1192,33 @@ dialog[open] { animation: pop 0.18s ease-out; }
       tb.appendChild(tr);
     });
     t.appendChild(tb); tbox.appendChild(t);
+  }
+
+  // small line chart without axes (hero card, stock cards)
+  function drawSpark(box, vals, area) {
+    box.textContent = "";
+    if (!box || vals.length < 2) return;
+    var NS = "http://www.w3.org/2000/svg", W = 300, H = 60;
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals); if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    var up = vals[vals.length - 1] >= vals[0], col = area ? "var(--gold)" : (up ? "var(--gain)" : "var(--loss)");
+    var d = vals.map(function (v, i) { return (i ? "L" : "M") + (i * W / (vals.length - 1)).toFixed(1) + " " + (4 + (hi - v) / (hi - lo) * (H - 8)).toFixed(1); }).join(" ");
+    var svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    svg.style.width = "100%"; svg.style.height = "100%";
+    var gid = "g" + Math.random().toString(36).slice(2, 8);
+    svg.innerHTML = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:' + col + ';stop-opacity:0.35"/><stop offset="1" style="stop-color:' + col + ';stop-opacity:0"/></linearGradient></defs>';
+    var a = document.createElementNS(NS, "path"); a.setAttribute("d", d + " L" + W + " " + H + " L0 " + H + " Z"); a.setAttribute("fill", "url(#" + gid + ")"); svg.appendChild(a);
+    var l = document.createElementNS(NS, "path"); l.setAttribute("d", d); l.setAttribute("fill", "none"); l.setAttribute("stroke", col); l.setAttribute("stroke-width", "2"); l.setAttribute("vector-effect", "non-scaling-stroke"); svg.appendChild(l);
+    box.appendChild(svg);
+  }
+  function renderRecStats(pts) {
+    var box = $("recStats"); box.textContent = "";
+    var days = pts.slice(1), ups = days.filter(function (p) { return p.chg > 0.0049; }).length;
+    var best = days.reduce(function (m, p) { return !m || p.chg > m.chg ? p : m; }, null), worst = days.reduce(function (m, p) { return !m || p.chg < m.chg ? p : m; }, null);
+    function card(label, value, note, c) { var a = el("article", { class: "card stat" }); a.appendChild(el("span", { class: "label" }, label)); a.appendChild(el("span", { class: "value " + (c || "") }, value)); a.appendChild(el("span", { class: "note" }, note)); box.appendChild(a); }
+    card("记录天数", String(pts.length), pts[0].d + " 起");
+    card("上涨天数", days.length ? Math.round(ups / days.length * 100) + "%" : "—", ups + " / " + days.length + " 天");
+    card("最好的一天", best ? signed(best.chg) : "—", best ? best.d : "", best ? cls(best.chg) : "");
+    card("最差的一天", worst ? signed(worst.chg) : "—", worst ? worst.d : "", worst ? cls(worst.chg) : "");
   }
 
   function drawChart(box, pts) {
@@ -1281,9 +1458,26 @@ dialog[open] { animation: pop 0.18s ease-out; }
     }, state.auto * 1000);
   }
 
+  // ---------- section navigation (#overview #holdings #chart #news #record) ----------
+  var PAGES = ["overview", "holdings", "chart", "news", "record"];
+  function showPage() {
+    var name = (location.hash || "").slice(1); if (PAGES.indexOf(name) < 0) name = "overview";
+    Array.prototype.forEach.call(document.querySelectorAll(".page"), function (pg) { pg.hidden = pg.getAttribute("data-page") !== name; });
+    var active = null;
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs a"), function (a) { var on = a.getAttribute("data-page") === name; if (on) { a.setAttribute("aria-current", "page"); active = a; } else a.removeAttribute("aria-current"); });
+    moveInk(active);
+    if (name === "chart") renderKline();
+    if (name === "overview") renderHistory();
+    if (narrow.matches) setSide(false, false);
+    window.scrollTo(0, 0);
+  }
+  function moveInk(a) { var ink = $("tabInk"); if (!a) { ink.style.width = "0"; return; } ink.style.left = a.offsetLeft + "px"; ink.style.width = a.offsetWidth + "px"; if (a.scrollIntoView && narrow.matches) a.scrollIntoView({ block: "nearest", inline: "center" }); }
+  window.addEventListener("hashchange", showPage);
+  window.addEventListener("resize", function () { moveInk(document.querySelector('#tabs a[aria-current="page"]')); });
+
   // ---------- start ----------
   updateMarket(); setInterval(updateMarket, 60000);
-  render();
+  render(); showPage();
   if (!state.key) { setSide(true, false); setLive("off"); setTimeout(function () { $("k-key").focus(); }, 350); }
   else refreshAll();
   schedule();
