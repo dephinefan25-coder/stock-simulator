@@ -373,6 +373,23 @@ td.actions { white-space: nowrap; }
   .top .pills { order: 7; }
   .hero-value { font-size: 2.2rem; }
 }
+/* Watchlist page */
+.watch-add { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.watch-add input { flex: 1 1 260px; min-width: 0; }
+.watch-sum { display: flex; gap: 8px; flex-wrap: wrap; }
+#watchErr:empty { display: none; }
+#watchErr { margin: -6px 0 12px; }
+.watch-sum .pill { background: var(--surface-2); }
+.stock.watch { position: relative; display: flex; flex-direction: column; }
+.stock.watch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stock.watch .s-name { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1em; }
+.stock.watch .s-big { font-family: var(--font-num); font-size: 1.45rem; font-weight: 600; }
+.stock.watch .x { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: var(--faint); font-size: 1rem; line-height: 1; opacity: 0; transition: opacity .15s; }
+.stock.watch:hover .x, .stock.watch .x:focus-visible { opacity: 1; }
+.stock.watch .x:hover { background: var(--surface-2); color: var(--ink); }
+@media (hover: none) { .stock.watch .x { opacity: 1; } }
+.stock.watch .s-top { padding-right: 24px; }
+.stock .hold-tag { font-size: 0.68rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
 /* Fundamentals page */
 .fund-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 4px 0 18px; border-bottom: 1px dashed var(--line); }
 .fund-logo { width: 52px; height: 52px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-soft); object-fit: contain; padding: 6px; flex: none; }
@@ -469,6 +486,7 @@ td.actions { white-space: nowrap; }
       <button type="button" class="icon" id="sideToggle" aria-label="打开或收起设置菜单" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
       <nav class="tabs" id="tabs" aria-label="页面">
         <a href="#overview" data-page="overview">总览</a>
+        <a href="#watch" data-page="watch">自选</a>
         <a href="#holdings" data-page="holdings">持仓</a>
         <a href="#chart" data-page="chart">K 线</a>
         <a href="#fund" data-page="fund">基本面</a>
@@ -573,6 +591,23 @@ td.actions { white-space: nowrap; }
         </article>
       </section>
 
+      <!-- Watchlist -->
+      <section class="page" data-page="watch" aria-label="自选" hidden>
+        <article class="card" aria-labelledby="watch-h">
+          <div class="card-head">
+            <h2 id="watch-h">自选股</h2>
+            <div class="watch-sum" id="watchSum"></div>
+          </div>
+          <form class="watch-add" id="watchForm" autocomplete="off">
+            <input id="w-input" type="text" placeholder="输入代码，可一次粘贴多个：AAPL, MSFT, NVDA" aria-label="添加自选股代码" autocapitalize="characters" spellcheck="false">
+            <button type="submit" class="sm gold">＋ 加入自选</button>
+          </form>
+          <p class="err" id="watchErr" role="alert"></p>
+          <div class="stock-cards" id="watchCards"></div>
+          <p class="fund-desc">涨跌按上一交易日收盘价计算。点卡片查看 K 线。自选股越多，每次刷新用掉的 Twelve Data 额度越多，自动刷新会相应放慢。</p>
+        </article>
+      </section>
+
       <!-- Fundamentals -->
       <section class="page" data-page="fund" aria-label="基本面" hidden>
         <article class="card" aria-labelledby="fund-h">
@@ -642,6 +677,23 @@ td.actions { white-space: nowrap; }
   // ---------- i18n ----------
   // Source strings are Chinese; EN maps each one to English. T(s, a, b, ...) translates and fills {0}, {1}, ...
   var EN = {
+    "自选": "Watchlist",
+    "自选股": "Watchlist",
+    "输入代码，可一次粘贴多个：AAPL, MSFT, NVDA": "Enter tickers, or paste several: AAPL, MSFT, NVDA",
+    "添加自选股代码": "Add tickers to watchlist",
+    "＋ 加入自选": "＋ Add",
+    "涨跌按上一交易日收盘价计算。点卡片查看 K 线。自选股越多，每次刷新用掉的 Twelve Data 额度越多，自动刷新会相应放慢。": "Change is measured against the previous trading day's close. Click a card to open its chart. More tickers use more Twelve Data quota per refresh, so auto refresh slows down to match.",
+    "无法识别：{0}": "Not recognized: {0}",
+    "已经在自选里了。": "Already in your watchlist.",
+    "已加入自选：{0}": "Added to watchlist: {0}",
+    "已从自选移除 {0}": "Removed {0} from watchlist",
+    "从自选移除 {0}": "Remove {0} from watchlist",
+    "正在加载…": "Loading…",
+    "还没有自选股": "Your watchlist is empty",
+    "在上面输入代码，或把 Apple 股票 App 里的自选代码一次性粘贴进来。": "Type tickers above, or paste the symbols from your Apple Stocks watchlist all at once.",
+    "{0} 只": "{0} stocks",
+    "涨 {0}": "{0} up",
+    "跌 {0}": "{0} down",
     "基本面": "Fundamentals",
     "公司基本面": "Company fundamentals",
     "来源 Finnhub · 每天更新一次": "via Finnhub · refreshed daily",
@@ -960,14 +1012,15 @@ td.actions { white-space: nowrap; }
     auto: load(LS.auto, 60),
     colors: load(LS.colors, LANG === "en" ? "us" : "cn"),
     fees: load(LS.fees, { model: "ibkr_fixed", perOrder: 0, perShare: 0.005, min: 1, maxPct: 1, pct: 0, reg: true }),
-    kview: load(LS.kview, { ticker: "", range: 130 })
+    kview: load(LS.kview, { ticker: "", range: 130 }),
+    watch: load("hb.watch", [])
   };
   function persist() {
     save(LS.pos, state.positions); save(LS.quotes, state.quotes);
     try { localStorage.setItem(LS.hist, JSON.stringify(state.history)); }
     catch (e) {
       // Browser storage is full (long histories of many tickers): keep only held tickers and the one on screen.
-      var keep = {}; state.positions.forEach(function (p) { keep[p.ticker] = 1; }); if (state.kview.ticker) keep[state.kview.ticker] = 1;
+      var keep = {}; state.positions.forEach(function (p) { keep[p.ticker] = 1; }); if (state.kview.ticker) keep[state.kview.ticker] = 1; state.watch.forEach(function (t) { keep[t] = 1; });
       Object.keys(state.history).forEach(function (t) { if (!keep[t]) delete state.history[t]; });
       save(LS.hist, state.history);
     }
@@ -1077,8 +1130,11 @@ td.actions { white-space: nowrap; }
     return best;
   }
   var quoting = null;
+  // Everything that needs a live price: open positions plus the watchlist.
+  function quoteTickers() { var s = {}; openTickers().concat(state.watch).forEach(function (t) { s[t] = 1; }); return Object.keys(s); }
+  var lastQuoteAt = 0;
   function refreshQuotes() {
-    var tickers = openTickers();
+    var tickers = quoteTickers();
     if (!tickers.length || !state.key) { setLive(state.key ? "idle" : "off"); return Promise.resolve(); }
     if (quoting) return quoting;
     setLive("load", T("取价中…"));
@@ -1089,7 +1145,7 @@ td.actions { white-space: nowrap; }
         var now = Date.now();
         if (chunk.length === 1) j = (function () { var o = {}; o[chunk[0]] = j; return o; })();
         chunk.forEach(function (t) { var r = j[t]; var p = r && num(r.price); if (p > 0) state.quotes[t] = { price: p, at: now, date: todayET() }; });
-        persist(); liveAt = now; setLive("on", T("实时价 {0}", timeStr(now))); render();
+        persist(); liveAt = lastQuoteAt = now; setLive("on", T("实时价 {0}", timeStr(now))); render();
       });
     });
     quoting = chain.catch(function (e) { setLive("err", apiError(e)); }).then(function () { quoting = null; });
@@ -1100,6 +1156,8 @@ td.actions { white-space: nowrap; }
     var yearAgo = yearsAgo(HIST_YEARS);
     state.positions.forEach(function (p) { var f = p.buyDate < yearAgo ? p.buyDate : yearAgo; if (!froms[p.ticker] || f < froms[p.ticker]) froms[p.ticker] = f; });
     if (state.kview.ticker && !froms[state.kview.ticker]) froms[state.kview.ticker] = yearAgo;
+    var watchFrom = yearsAgo(0.3);
+    state.watch.forEach(function (t) { if (!froms[t] && !state.history[t]) froms[t] = watchFrom; });
     var chain = Promise.resolve();
     Object.keys(froms).forEach(function (t) { chain = chain.then(function () { return ensureHistory(t, froms[t]).catch(function (e) { setLive("err", t + ": " + apiError(e)); }); }); });
     return chain.then(function () { render(); return refreshQuotes(); });
@@ -1199,7 +1257,7 @@ td.actions { white-space: nowrap; }
     add.addEventListener("click", function () { openAdd(); });
     box.appendChild(add);
   }
-  function render() { renderCards(); renderTiles(); renderPositions(); renderTicket(); renderKline(); renderFund(); renderNews(); renderHistory(); }
+  function render() { renderCards(); renderTiles(); renderPositions(); renderTicket(); renderKline(); renderFund(); renderWatch(); renderNews(); renderHistory(); }
 
   function renderTiles() {
     var open = state.positions.filter(function (p) { return p.status !== "sold"; });
@@ -1516,6 +1574,77 @@ td.actions { white-space: nowrap; }
       })
       .catch(function (e) { newsErr = e.message || String(e); })
       .then(function () { newsLoading[t] = false; renderNews(); });
+  }
+  // ---------- watchlist ----------
+  function closeBefore(t, date) {
+    var h = state.history[t]; if (!h) return null;
+    var best = null;
+    for (var d in h.closes) if (d < date && (!best || d > best.date)) best = { date: d, price: h.closes[d] };
+    return best;
+  }
+  function watchQuote(t) {
+    var q = state.quotes[t], c = closeOnOrBefore(t, todayET());
+    var cur = q && (!c || q.date >= c.date) ? { price: q.price, date: q.date, live: true, at: q.at } : c ? { price: c.price, date: c.date, live: false } : null;
+    if (!cur) return null;
+    var prev = closeBefore(t, cur.date);
+    cur.chg = prev ? cur.price - prev.price : NaN; cur.chgPct = prev ? cur.chg / prev.price : NaN;
+    return cur;
+  }
+  function addWatch(text) {
+    var err = $("watchErr"); err.textContent = "";
+    var list = String(text || "").toUpperCase().split(/[\s,，;；、]+/).filter(Boolean), bad = [], added = [];
+    list.forEach(function (t) {
+      if (!/^[A-Z0-9][A-Z0-9.\-]{0,9}$/.test(t)) { bad.push(t); return; }
+      if (state.watch.indexOf(t) < 0 && added.indexOf(t) < 0) added.push(t);
+    });
+    if (!list.length) { err.textContent = T("请填写股票代码，例如 AAPL。"); return; }
+    if (bad.length) err.textContent = T("无法识别：{0}", bad.join(", "));
+    if (!added.length) { if (!bad.length) err.textContent = T("已经在自选里了。"); return; }
+    state.watch = state.watch.concat(added); save("hb.watch", state.watch);
+    $("w-input").value = "";
+    toast(T("已加入自选：{0}", added.join(", ")));
+    renderWatch(); refreshAll();
+  }
+  function removeWatch(t) {
+    state.watch = state.watch.filter(function (x) { return x !== t; }); save("hb.watch", state.watch);
+    renderWatch(); toast(T("已从自选移除 {0}", t));
+  }
+  function renderWatch() {
+    var box = $("watchCards"); if (!box) return;
+    box.textContent = "";
+    var held = {}; openTickers().forEach(function (t) { held[t] = 1; });
+    var up = 0, down = 0;
+    state.watch.forEach(function (t) {
+      var q = watchQuote(t), h = state.history[t];
+      var card = el("article", { class: "card stock watch", tabindex: "0", role: "button", "aria-label": t + T(" 查看 K 线") });
+      var top = el("div", { class: "s-top" }); top.appendChild(el("span", { class: "s-tk", "data-l": t.charAt(0) }, t));
+      if (held[t]) top.appendChild(el("span", { class: "hold-tag" }, T("持有")));
+      card.appendChild(top);
+      var nm = fundCache[t] && fundCache[t].p && fundCache[t].p.name; card.appendChild(el("span", { class: "s-name" }, nm || ""));
+      card.appendChild(el("span", { class: "s-big" }, q ? money(q.price) : "—"));
+      var sp = el("div", { style: "height:46px" }); card.appendChild(sp);
+      var closes = h ? Object.keys(h.closes).sort().slice(-30).map(function (d) { return h.closes[d]; }) : [];
+      if (closes.length && q && q.live && q.date > Object.keys(h.closes).sort().pop()) closes.push(q.price);
+      drawSpark(sp, closes, false);
+      var c = q ? cls(q.chg) : "";
+      if (q && q.chg > 0.0049) up++; else if (q && q.chg < -0.0049) down++;
+      var pl = el("div", { class: "s-pl" }); pl.appendChild(el("span", { class: c }, q && isFinite(q.chg) ? signed(q.chg) : "—")); pl.appendChild(el("span", { class: "pill " + (c || "flat") }, q ? pct(q.chgPct) : "—")); card.appendChild(pl);
+      card.appendChild(el("span", { class: "s-sub" }, !q ? (state.key ? T("正在加载…") : T("未填写 API key")) : q.live ? T("实时 {0}", timeStr(q.at)) : T("收盘 {0}", q.date)));
+      var x = el("button", { type: "button", class: "x", "aria-label": T("从自选移除 {0}", t), title: T("从自选移除 {0}", t) }, "×");
+      x.addEventListener("click", function (e) { e.stopPropagation(); removeWatch(t); });
+      card.appendChild(x);
+      function open() { state.kview.ticker = t; save(LS.kview, state.kview); location.hash = "#chart"; }
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", function (e) { if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(); } });
+      box.appendChild(card);
+    });
+    if (!state.watch.length) { var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, T("还没有自选股"))); e.appendChild(document.createTextNode(T("在上面输入代码，或把 Apple 股票 App 里的自选代码一次性粘贴进来。"))); box.appendChild(e); }
+    var sum = $("watchSum"); sum.textContent = "";
+    if (state.watch.length) {
+      sum.appendChild(el("span", { class: "pill" }, T("{0} 只", state.watch.length)));
+      sum.appendChild(el("span", { class: "pill gain" }, T("涨 {0}", up)));
+      sum.appendChild(el("span", { class: "pill loss" }, T("跌 {0}", down)));
+    }
   }
   // ---------- fundamentals (Finnhub profile2 + metric=all, cached for a day) ----------
   var FUND_TTL = 24 * 3600000, fundCache = load("hb.fund", {}), fundLoading = {}, fundErr = {};
@@ -1943,6 +2072,7 @@ td.actions { white-space: nowrap; }
     }).catch(function (e) { msg.className = "err"; msg.textContent = apiError(e); setLive("err", T("连接失败")); });
   });
   $("refreshBtn").addEventListener("click", function () { refreshAll(); });
+  $("watchForm").addEventListener("submit", function (e) { e.preventDefault(); addWatch($("w-input").value); });
   $("fundRefresh").addEventListener("click", function () { var t = selTicker(); if (t) fetchFund(t, true); renderFund(); });
 
   function fillFeeForm() {
@@ -1995,12 +2125,15 @@ td.actions { white-space: nowrap; }
     timer = null;
     if (state.auto > 0) timer = setInterval(function () {
       updateMarket();
-      if (document.visibilityState === "visible" && marketOpen()) refreshQuotes();
+      // Twelve Data free plan: 800 credits/day, 1 credit per symbol. Over a 6.5 h session,
+      // n symbols every m minutes cost n * 390 / m, so stretch the interval to stay near 650/day.
+      var minGap = Math.max(state.auto * 1000, Math.ceil(quoteTickers().length * 0.6) * 60000) - 5000;
+      if (document.visibilityState === "visible" && marketOpen() && Date.now() - lastQuoteAt >= minGap) refreshQuotes();
     }, state.auto * 1000);
   }
 
   // ---------- section navigation (#overview #holdings #chart #news #record) ----------
-  var PAGES = ["overview", "holdings", "chart", "fund", "news", "record"];
+  var PAGES = ["overview", "watch", "holdings", "chart", "fund", "news", "record"];
   function showPage() {
     var name = (location.hash || "").slice(1); if (PAGES.indexOf(name) < 0) name = "overview";
     Array.prototype.forEach.call(document.querySelectorAll(".page"), function (pg) { pg.hidden = pg.getAttribute("data-page") !== name; });
@@ -2009,6 +2142,7 @@ td.actions { white-space: nowrap; }
     moveInk(active);
     if (name === "chart") renderKline();
     if (name === "fund") renderFund();
+    if (name === "watch") renderWatch();
     if (name === "overview") renderHistory();
     if (narrow.matches) setSide(false, false);
     window.scrollTo(0, 0);
@@ -2019,6 +2153,7 @@ td.actions { white-space: nowrap; }
 
   function setLang(l) {
     LANG = l; save("hb.lang", l);
+    $("watchErr").textContent = "";
     applyStatic(); updateMarket(); fillFeeForm(); updateBuyFeeHint();
     if (liveKind === "on" && liveAt) setLive("on", T("实时价 {0}", timeStr(liveAt))); else if (liveKind !== "load") setLive(liveKind);
     render(); moveInk(document.querySelector('#tabs a[aria-current="page"]'));
