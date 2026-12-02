@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Holdbook 美股模拟持仓</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a trading ledger. Settings bar, summary strip, then positions ledger | sell-now ticket, then the daily P/L chart and log. */
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --ink: #14202b; --muted: #5d6b78; --line: #dde3e9;
+  --accent: #1f5fbf; --accent-soft: #e5eefb;
+  --gain: #0f7a4a; --gain-soft: #e2f4ea; --loss: #c0352b; --loss-soft: #fbe7e5;
+  --font-display: "Manrope", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: "Manrope", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e151c; --surface: #16202a; --ink: #e6edf3; --muted: #93a2b1; --line: #26333f;
+    --accent: #6ea6ff; --accent-soft: #1a2c47; --gain: #3ccf8a; --gain-soft: #12301f;
+    --loss: #ff7a6e; --loss-soft: #3a1a17; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; letter-spacing: -0.02em; margin: 0; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; margin: 0; }
+.sub { color: var(--muted); margin: 2px 0 0; font-size: 0.9rem; }
+.headright { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge { font-size: 0.75rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; display: inline-flex; gap: 6px; align-items: center; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.on { background: var(--gain); } .dot.err { background: var(--loss); }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.gain { color: var(--gain); } .loss { color: var(--loss); }
+.status { font-size: 0.85rem; color: var(--muted); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.tile { background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tile .label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+.tile .value { font-family: var(--font-num); font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .note { font-size: 0.8rem; color: var(--muted); font-family: var(--font-num); }
+
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.keypanel { border-color: var(--accent); }
+
+form.inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; align-items: end; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 0; }
+.withbtn { display: flex; gap: 6px; }
+input, select { font: inherit; font-family: var(--font-num); font-size: 0.92rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; width: 100%; min-width: 0; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { font: inherit; font-weight: 700; font-size: 0.88rem; border-radius: 7px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); white-space: nowrap; }
+button.ghost { background: transparent; color: var(--accent); border-color: var(--line); }
+button.ghost:hover { border-color: var(--accent); }
+button.danger { background: transparent; color: var(--loss); border-color: var(--line); }
+button.danger.armed, button.armed { background: var(--loss); color: var(--surface); border-color: var(--loss); }
+button.sm { padding: 4px 9px; font-size: 0.78rem; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.err { color: var(--loss); font-size: 0.85rem; min-height: 1.2em; }
+.ok { color: var(--gain); font-size: 0.85rem; }
+
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th { text-align: right; font-size: 0.75rem; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { text-align: right; padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-family: var(--font-num); font-variant-numeric: tabular-nums; vertical-align: middle; }
+th:first-child, td:first-child { text-align: left; }
+td.tk { font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; }
+td.tk small, .stale { display: block; font-family: var(--font-num); font-weight: 400; font-size: 0.72rem; color: var(--muted); }
+td.actions { text-align: right; }
+td.actions button + button { margin-left: 6px; }
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; font-family: var(--font-num); }
+.pill.gain { background: var(--gain-soft); } .pill.loss { background: var(--loss-soft); } .pill.flat { background: var(--accent-soft); color: var(--accent); }
+.empty { border: 1px dashed var(--line); border-radius: 8px; padding: 22px; text-align: center; color: var(--muted); }
+.empty strong { color: var(--ink); display: block; margin-bottom: 4px; }
+
+.ticket .result { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; justify-content: space-between; gap: 10px; font-size: 0.9rem; }
+.row span:first-child { color: var(--muted); }
+.big { font-family: var(--font-num); font-size: 1.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.chartbox { width: 100%; overflow-x: auto; }
+svg text { fill: var(--muted); font-family: var(--font-num); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.88rem; }
+footer { color: var(--muted); font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
+footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Holdbook</h1>
+      <p class="sub">美股模拟持仓：随时查看“如果现在卖出能赚多少”，并按交易日记录盈亏。不涉及真实交易。</p>
+    </div>
+    <div class="headright">
+      <span class="badge" id="mkt"><span class="dot" id="mktDot"></span><span id="mktText">美股状态</span></span>
+      <span class="badge"><span class="dot" id="liveDot"></span><span id="liveText">未连接</span></span>
+      <button type="button" class="ghost sm" id="refreshBtn">刷新价格</button>
+      <button type="button" class="ghost sm" id="keyToggle">API 设置</button>
+    </div>
+  </header>
+
+  <section class="panel keypanel" id="keyPanel" hidden aria-labelledby="key-h">
+    <h2 id="key-h">填写 Twelve Data API key</h2>
+    <p class="status" style="margin:0">key 只保存在这台设备的浏览器里，不会上传到别处。在 <a href="https://twelvedata.com/account/api-keys" target="_blank" rel="noopener">Twelve Data 账户页</a> 可以找到它。免费版每分钟 8 次、每天 800 次请求。</p>
+    <form class="inline" id="keyForm" autocomplete="off">
+      <label class="f" style="grid-column: span 2">API key<input id="k-key" type="password" placeholder="粘贴你的 key" spellcheck="false"></label>
+      <label class="f">自动刷新<select id="k-auto"><option value="60">每 1 分钟</option><option value="300">每 5 分钟</option><option value="0">关闭</option></select></label>
+      <button type="submit">保存并测试</button>
+    </form>
+    <div class="err" id="keyMsg" role="status"></div>
+  </section>
+
+  <section class="tiles" aria-label="总览">
+    <div class="tile"><span class="label">持仓成本</span><span class="value" id="t-cost">$0.00</span><span class="note" id="t-open">暂无持仓</span></div>
+    <div class="tile"><span class="label">现在全部卖出可得</span><span class="value" id="t-value">$0.00</span><span class="note" id="t-asof">—</span></div>
+    <div class="tile"><span class="label">浮动盈亏</span><span class="value" id="t-unreal">$0.00</span><span class="note" id="t-unreal-pct">0.00%</span></div>
+    <div class="tile"><span class="label">已实现盈亏</span><span class="value" id="t-real">$0.00</span><span class="note" id="t-real-n">已卖出 0 笔</span></div>
+    <div class="tile"><span class="label">今日盈亏变化</span><span class="value" id="t-day">$0.00</span><span class="note" id="t-day-d">需要至少两个交易日</span></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel" aria-labelledby="pos-h">
+      <div class="panel-head">
+        <h2 id="pos-h">持仓</h2>
+        <span class="status">买入日期可以选过去任意一天，买入价自动取当天收盘价。</span>
+      </div>
+      <form class="inline" id="addForm" autocomplete="off">
+        <label class="f">股票代码<input id="f-ticker" required maxlength="10" placeholder="AAPL"></label>
+        <label class="f">买入日期<input id="f-date" type="date" required></label>
+        <label class="f">买入价 ($)
+          <span class="withbtn"><input id="f-price" type="number" step="0.0001" min="0" placeholder="自动"><button type="button" class="ghost sm" id="f-auto" title="按买入日期自动取价">取价</button></span>
+        </label>
+        <label class="f">股数<input id="f-qty" type="number" step="0.0001" min="0.0001" required placeholder="10"></label>
+        <label class="f">手续费 ($)<input id="f-fee" type="number" step="0.01" min="0" placeholder="0"></label>
+        <button type="submit" id="addBtn">添加持仓</button>
+      </form>
+      <div class="err" id="addErr" role="alert"></div>
+      <div class="tablebox" id="posBox"></div>
+    </section>
+
+    <aside class="panel ticket" aria-labelledby="sell-h">
+      <h2 id="sell-h">如果现在卖出</h2>
+      <label class="f">持仓<select id="s-pos"></select></label>
+      <label class="f">卖出价 ($)<input id="s-price" type="number" step="0.0001" min="0"></label>
+      <label class="f">卖出手续费 ($)<input id="s-fee" type="number" step="0.01" min="0" value="0"></label>
+      <div class="result" id="s-result" aria-live="polite"></div>
+      <button type="button" id="s-sell" class="ghost">记录这笔卖出</button>
+      <div class="err" id="sellErr" role="alert"></div>
+    </aside>
+  </div>
+
+  <section class="panel" aria-labelledby="hist-h">
+    <div class="panel-head">
+      <h2 id="hist-h">每日盈亏</h2>
+      <div class="legend"><span><i style="background:var(--accent)"></i>累计总盈亏（已实现 + 浮动）</span><span><i style="background:var(--gain)"></i>当日上涨</span><span><i style="background:var(--loss)"></i>当日下跌</span></div>
+    </div>
+    <div class="chartbox" id="chart"></div>
+    <details>
+      <summary>逐日明细</summary>
+      <div class="tablebox" id="histTable" style="margin-top:10px"></div>
+    </details>
+  </section>
+
+  <footer>
+    <div>所有交易均为模拟。历史数据为每日收盘价（美东时间），交易时段内今天的数值使用实时价。未计算税费和分红。行情来自 Twelve Data。</div>
+    <div class="tools">
+      <button type="button" class="ghost sm" id="exportBtn">导出备份 (JSON)</button>
+      <button type="button" class="ghost sm" id="importBtn">导入备份</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <span class="status" id="backupMsg"></span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var API = "https://api.twelvedata.com";
+  var LS = { pos: "hb.positions", key: "hb.apikey", auto: "hb.auto", hist: "hb.history", quotes: "hb.quotes" };
+
+  // ---------- storage ----------
+  function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var state = {
+    positions: load(LS.pos, []),
+    history: load(LS.hist, {}),   // { TICKER: { closes: {date: close}, fetched: "YYYY-MM-DD", from: "YYYY-MM-DD" } }
+    quotes: load(LS.quotes, {}),  // { TICKER: { price, at: ms } }
+    key: load(LS.key, ""),
+    auto: load(LS.auto, 60)
+  };
+  function persist() { save(LS.pos, state.positions); save(LS.hist, state.history); save(LS.quotes, state.quotes); }
+
+  // ---------- time (US Eastern) ----------
+  var etFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" });
+  function etNow() {
+    var o = {}; etFmt.formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; });
+    return { date: o.year + "-" + o.month + "-" + o.day, min: (+o.hour) * 60 + (+o.minute), wd: o.weekday };
+  }
+  function todayET() { return etNow().date; }
+  function marketOpen() { var n = etNow(); return n.wd !== "Sat" && n.wd !== "Sun" && n.min >= 570 && n.min < 960; }
+  function daysBetween(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
+
+  // ---------- formatting ----------
+  var usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function money(v) { return usd.format(v || 0); }
+  function signed(v) { return (v > 0.0049 ? "+" : "") + money(v); }
+  function pct(v) { if (!isFinite(v)) return "—"; return (v > 0.00005 ? "+" : "") + (v * 100).toFixed(2) + "%"; }
+  function cls(v) { return v > 0.0049 ? "gain" : (v < -0.0049 ? "loss" : ""); }
+  function setVal(e, text, v) { e.textContent = text; e.classList.remove("gain", "loss"); if (cls(v)) e.classList.add(cls(v)); }
+  function num(x) { var n = parseFloat(x); return isFinite(n) ? n : NaN; }
+  function fmtQty(q) { return (Math.round(q * 10000) / 10000).toLocaleString("en-US"); }
+  function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) for (var k in attrs) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } if (text != null) e.textContent = text; return e; }
+  function cleanTicker(s) { return String(s || "").trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, ""); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function timeStr(ms) { return new Date(ms).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }); }
+
+  // ---------- API with rate limit (8 credits / minute on free plan) ----------
+  var used = [];
+  function waitForCredits(n) {
+    return new Promise(function (resolve) {
+      (function tick() {
+        var now = Date.now(); used = used.filter(function (t) { return now - t < 61000; });
+        if (used.length + n <= 8 || used.length === 0) { for (var i = 0; i < n; i++) used.push(now); resolve(); }
+        else { setLive("wait", "等待额度…"); setTimeout(tick, 61000 - (now - used[0]) + 200); }
+      })();
+    });
+  }
+  function api(path, params, credits) {
+    if (!state.key) return Promise.reject(new Error("请先在“API 设置”里填写 key"));
+    params.apikey = state.key;
+    var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return waitForCredits(credits || 1).then(function () { return fetch(API + path + "?" + qs); })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.status === "error") { var e = new Error(j.message || "接口错误"); e.code = j.code; throw e; }
+        return j;
+      });
+  }
+  function apiError(e) {
+    if (!e) return "未知错误";
+    if (e.code === 401 || e.code === 403) return "API key 无效或无权限：" + e.message;
+    if (e.code === 429) return "已超出免费额度（每分钟 8 次 / 每天 800 次），稍后再试";
+    if (e.code === 400 || e.code === 404) return "找不到该股票或日期：" + e.message;
+    return e.message || String(e);
+  }
+
+  // daily closes for a ticker from a start date; cached, refreshed at most once per day
+  function ensureHistory(ticker, from) {
+    // start a few days early so a weekend/holiday buy date still finds the prior close
+    from = new Date(Date.parse(from + "T00:00:00Z") - 10 * 86400000).toISOString().slice(0, 10);
+    var h = state.history[ticker];
+    var today = todayET();
+    if (h && h.from <= from && h.fetched === today && !(h.fetchedOpen && !marketOpen())) return Promise.resolve(h);
+    var start = from;
+    if (h && h.from <= from) {
+      var dates = Object.keys(h.closes).sort();
+      if (dates.length) start = dates[dates.length - 1];
+    }
+    return api("/time_series", { symbol: ticker, interval: "1day", start_date: start, outputsize: 5000, order: "ASC" }, 1)
+      .then(function (j) {
+        var cur = (h && h.from <= from) ? h : { closes: {}, from: from };
+        (j.values || []).forEach(function (v) { var c = num(v.close); if (c > 0) cur.closes[String(v.datetime).slice(0, 10)] = c; });
+        cur.fetched = today; if (from < cur.from) cur.from = from; cur.fetchedOpen = marketOpen();
+        state.history[ticker] = cur; persist(); return cur;
+      })
+      .catch(function (e) {
+        // A start date that is today (no bars yet) answers "no data"; keep what we have.
+        if (e && (e.code === 400 || e.code === 404) && h) return h;
+        if (e && (e.code === 400 || e.code === 404) && start >= today) { state.history[ticker] = { closes: {}, from: from, fetched: today }; persist(); return state.history[ticker]; }
+        throw e;
+      });
+  }
+  function closeOnOrBefore(ticker, date) {
+    var h = state.history[ticker]; if (!h) return null;
+    var best = null;
+    for (var d in h.closes) if (d <= date && (!best || d > best.date)) best = { date: d, price: h.closes[d] };
+    return best;
+  }
+  function refreshQuotes() {
+    var tickers = openTickers();
+    if (!tickers.length || !state.key) { setLive(state.key ? "idle" : "off"); return Promise.resolve(); }
+    var chunk = tickers.slice(0, 8);
+    setLive("load", "取价中…");
+    return api("/price", { symbol: chunk.join(",") }, chunk.length).then(function (j) {
+      var now = Date.now();
+      if (chunk.length === 1) j = (function () { var o = {}; o[chunk[0]] = j; return o; })();
+      chunk.forEach(function (t) { var r = j[t]; var p = r && num(r.price); if (p > 0) state.quotes[t] = { price: p, at: now, date: todayET() }; });
+      persist(); setLive("on", "实时价 " + timeStr(now)); render();
+    }).catch(function (e) { setLive("err", apiError(e)); });
+  }
+  function refreshAll() {
+    var froms = {};
+    state.positions.forEach(function (p) { if (!froms[p.ticker] || p.buyDate < froms[p.ticker]) froms[p.ticker] = p.buyDate; });
+    var chain = Promise.resolve();
+    Object.keys(froms).forEach(function (t) { chain = chain.then(function () { return ensureHistory(t, froms[t]).catch(function (e) { setLive("err", t + "：" + apiError(e)); }); }); });
+    return chain.then(function () { render(); return refreshQuotes(); });
+  }
+
+  function setLive(kind, text) {
+    var d = $("liveDot"); d.className = "dot" + (kind === "on" ? " on" : kind === "err" ? " err" : "");
+    $("liveText").textContent = text || (kind === "off" ? "未填写 API key" : "未连接");
+  }
+  function updateMarket() {
+    var open = marketOpen();
+    $("mktDot").className = "dot" + (open ? " on" : "");
+    $("mktText").textContent = open ? "美股交易中" : "美股休市";
+  }
+
+  // ---------- derived numbers ----------
+  function openTickers() { var s = {}; state.positions.forEach(function (p) { if (p.status !== "sold") s[p.ticker] = 1; }); return Object.keys(s); }
+  function costOf(p) { return p.buyPrice * p.qty + (p.fee || 0); }
+  function realizedOf(p) { return (p.sellPrice * p.qty - (p.sellFee || 0)) - costOf(p); }
+  function currentPrice(p) {
+    var q = state.quotes[p.ticker], c = closeOnOrBefore(p.ticker, todayET());
+    if (q && q.date && (!c || q.date >= c.date)) return { price: q.price, label: (marketOpen() ? "实时 " : "最新 ") + timeStr(q.at), live: true };
+    if (c && c.date >= p.buyDate) return { price: c.price, label: "收盘 " + c.date };
+    return { price: p.buyPrice, label: "买入价（暂无行情）" };
+  }
+  // price used for a past day in the history
+  function priceOnDay(p, date) {
+    if (date === todayET() && state.quotes[p.ticker] && marketOpen()) return state.quotes[p.ticker].price;
+    var c = closeOnOrBefore(p.ticker, date);
+    return c && c.date >= p.buyDate ? c.price : p.buyPrice;
+  }
+  function totalOn(date) {
+    var total = 0, value = 0;
+    state.positions.forEach(function (p) {
+      if (p.buyDate > date) return;
+      if (p.status === "sold" && p.sellDate <= date) { total += realizedOf(p); return; }
+      var px = priceOnDay(p, date);
+      total += px * p.qty - costOf(p); value += px * p.qty;
+    });
+    return { total: total, value: value };
+  }
+  function historyDates() {
+    if (!state.positions.length) return [];
+    var first = state.positions.reduce(function (m, p) { return p.buyDate < m ? p.buyDate : m; }, "9999");
+    var set = {};
+    Object.keys(state.history).forEach(function (t) { Object.keys(state.history[t].closes).forEach(function (d) { if (d >= first) set[d] = 1; }); });
+    state.positions.forEach(function (p) { set[p.buyDate] = 1; if (p.status === "sold") set[p.sellDate] = 1; });
+    if (marketOpen()) set[todayET()] = 1;
+    return Object.keys(set).filter(function (d) { return d <= todayET(); }).sort();
+  }
+
+  // ---------- render ----------
+  function render() { renderTiles(); renderPositions(); renderTicket(); renderHistory(); }
+
+  function renderTiles() {
+    var open = state.positions.filter(function (p) { return p.status !== "sold"; });
+    var sold = state.positions.filter(function (p) { return p.status === "sold"; });
+    var cost = 0, value = 0, real = 0, live = false;
+    open.forEach(function (p) { var c = currentPrice(p); cost += costOf(p); value += c.price * p.qty; live = live || c.live; });
+    sold.forEach(function (p) { real += realizedOf(p); });
+    var unreal = value - cost;
+    $("t-cost").textContent = money(cost);
+    $("t-open").textContent = open.length ? open.length + " 笔持仓中" : "暂无持仓";
+    $("t-value").textContent = money(value);
+    $("t-asof").textContent = open.length ? (live ? "按实时价" : "按最近收盘价") : "—";
+    setVal($("t-unreal"), signed(unreal), unreal);
+    setVal($("t-unreal-pct"), cost ? pct(unreal / cost) : "0.00%", unreal);
+    setVal($("t-real"), signed(real), real);
+    $("t-real-n").textContent = "已卖出 " + sold.length + " 笔";
+    var dates = historyDates();
+    if (dates.length >= 2) {
+      var a = totalOn(dates[dates.length - 2]).total, b = totalOn(dates[dates.length - 1]).total;
+      setVal($("t-day"), signed(b - a), b - a);
+      $("t-day-d").textContent = dates[dates.length - 1] + " 对比 " + dates[dates.length - 2];
+    } else { setVal($("t-day"), money(0), 0); $("t-day-d").textContent = "需要至少两个交易日"; }
+  }
+
+  function renderPositions() {
+    var box = $("posBox"); box.textContent = "";
+    if (!state.positions.length) {
+      var e = el("div", { class: "empty" });
+      e.appendChild(el("strong", null, "还没有持仓"));
+      e.appendChild(document.createTextNode("在上面添加第一笔模拟买入。例如：AAPL，买入日期选 2025-01-02，点“取价”，填 10 股。"));
+      box.appendChild(e); return;
+    }
+    var t = el("table"), thead = el("thead"), hr = el("tr");
+    ["股票", "股数", "买入价", "现价", "市值", "盈亏", "收益率", "持有", ""].forEach(function (h) { hr.appendChild(el("th", null, h)); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = el("tbody");
+    state.positions.slice().sort(function (a, b) {
+      if ((a.status === "sold") !== (b.status === "sold")) return a.status === "sold" ? 1 : -1;
+      return a.buyDate < b.buyDate ? 1 : -1;
+    }).forEach(function (p) {
+      var tr = el("tr"), sold = p.status === "sold", gl, value, held, pc = el("td");
+      var tk = el("td", { class: "tk" }, p.ticker); tk.appendChild(el("small", null, sold ? "已卖出 " + p.sellDate : "买入 " + p.buyDate)); tr.appendChild(tk);
+      tr.appendChild(el("td", null, fmtQty(p.qty)));
+      tr.appendChild(el("td", null, money(p.buyPrice)));
+      if (sold) {
+        pc.appendChild(document.createTextNode(money(p.sellPrice))); pc.appendChild(el("span", { class: "stale" }, "卖出价"));
+        value = p.sellPrice * p.qty - (p.sellFee || 0); gl = realizedOf(p); held = daysBetween(p.buyDate, p.sellDate);
+      } else {
+        var c = currentPrice(p);
+        pc.appendChild(document.createTextNode(money(c.price))); pc.appendChild(el("span", { class: "stale" }, c.label));
+        value = c.price * p.qty; gl = value - costOf(p); held = daysBetween(p.buyDate, todayET());
+      }
+      tr.appendChild(pc);
+      tr.appendChild(el("td", null, money(value)));
+      tr.appendChild(el("td", { class: cls(gl) }, signed(gl)));
+      var rc = el("td"); rc.appendChild(el("span", { class: "pill " + (cls(gl) || "flat") }, pct(gl / costOf(p)))); tr.appendChild(rc);
+      tr.appendChild(el("td", null, Math.max(0, held) + " 天"));
+      var ac = el("td", { class: "actions" });
+      if (!sold) {
+        var sb = el("button", { type: "button", class: "ghost sm" }, "卖出试算");
+        sb.addEventListener("click", function () { $("s-pos").value = p.id; ticketPos = null; renderTicket(); $("s-price").focus(); });
+        ac.appendChild(sb);
+      }
+      var del = el("button", { type: "button", class: "danger sm" }, "删除");
+      del.addEventListener("click", function () { armDelete(del, p); });
+      ac.appendChild(del); tr.appendChild(ac);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); box.appendChild(t);
+  }
+
+  var ticketPos = null;
+  function renderTicket() {
+    var sel = $("s-pos"), prev = sel.value;
+    var open = state.positions.filter(function (p) { return p.status !== "sold"; });
+    sel.textContent = "";
+    var off = !open.length;
+    sel.disabled = off; $("s-price").disabled = off; $("s-fee").disabled = off; $("s-sell").disabled = off;
+    if (off) {
+      sel.appendChild(el("option", { value: "" }, "暂无持仓"));
+      $("s-result").textContent = ""; $("s-result").appendChild(el("span", { class: "status" }, "添加持仓后，这里会显示按任意价格卖出能赚多少。"));
+      ticketPos = null; return;
+    }
+    open.forEach(function (p) { sel.appendChild(el("option", { value: p.id }, p.ticker + " · " + fmtQty(p.qty) + " 股 @ " + money(p.buyPrice) + "（" + p.buyDate + "）")); });
+    if (prev && open.some(function (p) { return p.id === prev; })) sel.value = prev;
+    var pos = open.filter(function (p) { return p.id === sel.value; })[0] || open[0];
+    sel.value = pos.id;
+    // Follow the live price unless the viewer typed their own.
+    if (ticketPos !== pos.id || !priceTyped) { $("s-price").value = round4(currentPrice(pos).price); ticketPos = pos.id; priceTyped = false; }
+    calcTicket();
+  }
+  var priceTyped = false;
+  function round4(v) { return Math.round(v * 10000) / 10000; }
+  function calcTicket() {
+    var pos = state.positions.filter(function (p) { return p.id === $("s-pos").value; })[0];
+    var box = $("s-result"); box.textContent = "";
+    if (!pos) return;
+    var px = num($("s-price").value), fee = num($("s-fee").value) || 0;
+    if (!(px >= 0)) { box.appendChild(el("span", { class: "status" }, "请输入卖出价。")); return; }
+    var proceeds = px * pos.qty - fee, cost = costOf(pos), gl = proceeds - cost, days = Math.max(1, daysBetween(pos.buyDate, todayET()));
+    box.appendChild(el("span", { class: "status" }, priceTyped ? "按你输入的价格卖出，能赚" : "按当前价格卖出，能赚"));
+    box.appendChild(el("div", { class: "big " + cls(gl) }, signed(gl)));
+    function row(a, b, c) { var r = el("div", { class: "row" }); r.appendChild(el("span", null, a)); r.appendChild(el("span", { class: "num " + (c || "") }, b)); box.appendChild(r); }
+    row("收益率", pct(gl / cost), cls(gl));
+    row("卖出可得", money(proceeds));
+    row("当初花费", money(cost));
+    row("每股差价", signed(px - pos.buyPrice), cls(px - pos.buyPrice));
+    row("持有天数", String(days));
+    var ann = Math.pow(proceeds / cost, 365 / days) - 1;
+    row("年化收益", days < 30 ? "—（不足 30 天）" : pct(ann), days < 30 ? "" : cls(ann));
+  }
+  $("s-pos").addEventListener("change", function () { ticketPos = null; priceTyped = false; renderTicket(); });
+  $("s-price").addEventListener("input", function () { priceTyped = true; calcTicket(); });
+  $("s-fee").addEventListener("input", calcTicket);
+
+  function renderHistory() {
+    var dates = historyDates(), box = $("chart"), tbox = $("histTable");
+    box.textContent = ""; tbox.textContent = "";
+    if (!dates.length) {
+      var e = el("div", { class: "empty" });
+      e.appendChild(el("strong", null, "添加持仓后，这里会出现每日盈亏曲线"));
+      e.appendChild(document.createTextNode("买入日期选在过去，会自动补算从那天起每个交易日的盈亏。"));
+      box.appendChild(e); return;
+    }
+    var pts = dates.map(function (d) { var r = totalOn(d); return { d: d, v: r.total, value: r.value }; });
+    pts.forEach(function (p, i) { p.chg = i ? p.v - pts[i - 1].v : 0; });
+    drawChart(box, pts);
+    var t = el("table"), hr = el("tr");
+    ["日期", "持仓市值", "累计盈亏", "当日变化"].forEach(function (h) { hr.appendChild(el("th", null, h)); });
+    var th = el("thead"); th.appendChild(hr); t.appendChild(th);
+    var tb = el("tbody");
+    pts.slice().reverse().forEach(function (p) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, p.d + (p.d === todayET() && marketOpen() ? "（盘中）" : "")));
+      tr.appendChild(el("td", null, money(p.value)));
+      tr.appendChild(el("td", { class: cls(p.v) }, signed(p.v)));
+      tr.appendChild(el("td", { class: cls(p.chg) }, signed(p.chg)));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); tbox.appendChild(t);
+  }
+
+  function drawChart(box, pts) {
+    var NS = "http://www.w3.org/2000/svg";
+    var W = Math.max(560, box.clientWidth || 800), H = 260, L = 70, R = 16, T = 14, B = 34;
+    var vals = pts.map(function (p) { return p.v; });
+    var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals));
+    if (hi - lo < 1) { hi += 1; lo -= 1; }
+    var pad = (hi - lo) * 0.1; hi += pad; lo -= pad;
+    var n = pts.length;
+    function x(i) { return n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1); }
+    function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "每日累计盈亏");
+    function mk(tag, a) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; }
+    for (var g = 0; g <= 4; g++) {
+      var v = lo + (hi - lo) * g / 4, yy = y(v);
+      mk("line", { x1: L, x2: W - R, y1: yy, y2: yy, stroke: "var(--line)", "stroke-width": 1 });
+      mk("text", { x: L - 8, y: yy + 4, "text-anchor": "end" }).textContent = compact(v);
+    }
+    mk("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3" });
+    var bw = Math.max(1.5, Math.min(14, (W - L - R) / Math.max(n, 1) * 0.6));
+    pts.forEach(function (p, i) {
+      if (!i || Math.abs(p.chg) < 0.005) return;
+      var y0 = y(0), y1 = y(p.chg);
+      mk("rect", { x: x(i) - bw / 2, y: Math.min(y0, y1), width: bw, height: Math.max(1, Math.abs(y1 - y0)), fill: p.chg > 0 ? "var(--gain)" : "var(--loss)", opacity: 0.4 });
+    });
+    if (n > 1) {
+      var d = pts.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.v).toFixed(1); }).join(" ");
+      mk("path", { d: d + " L" + x(n - 1).toFixed(1) + " " + y(0).toFixed(1) + " L" + x(0).toFixed(1) + " " + y(0).toFixed(1) + " Z", fill: "var(--accent)", opacity: 0.1 });
+      mk("path", { d: d, fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round" });
+    }
+    var last = pts[n - 1];
+    mk("circle", { cx: x(n - 1), cy: y(last.v), r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 });
+    var step = Math.max(1, Math.ceil(n / 7));
+    pts.forEach(function (p, i) {
+      if ((i % step && i !== n - 1) || (i !== n - 1 && n - 1 - i < step)) return;
+      mk("text", { x: x(i), y: H - 12, "text-anchor": n === 1 ? "middle" : (i === 0 ? "start" : (i === n - 1 ? "end" : "middle")) }).textContent = n > 260 ? p.d.slice(0, 7) : p.d.slice(5);
+    });
+    pts.forEach(function (p, i) {
+      var hit = mk("circle", { cx: x(i), cy: y(p.v), r: Math.max(4, Math.min(9, bw)), fill: "transparent" });
+      var tt = document.createElementNS(NS, "title"); tt.textContent = p.d + "：累计 " + signed(p.v) + "，当日 " + signed(p.chg); hit.appendChild(tt);
+    });
+    box.appendChild(svg);
+  }
+  function compact(v) { var a = Math.abs(v), s = v < 0 ? "-" : ""; if (a >= 1e6) return s + "$" + (a / 1e6).toFixed(1) + "M"; if (a >= 1e4) return s + "$" + (a / 1e3).toFixed(0) + "k"; if (a >= 1e3) return s + "$" + (a / 1e3).toFixed(1) + "k"; return s + "$" + a.toFixed(0); }
+
+  // ---------- actions ----------
+  $("f-date").value = todayET();
+  $("f-date").max = todayET();
+
+  function lookupBuyPrice() {
+    var t = cleanTicker($("f-ticker").value), d = $("f-date").value, err = $("addErr");
+    err.textContent = "";
+    if (!t || !d) { err.textContent = "先填股票代码和买入日期。"; return Promise.reject(); }
+    var btn = $("f-auto"); btn.disabled = true; btn.textContent = "…";
+    var p;
+    if (d === todayET() && marketOpen()) {
+      p = api("/price", { symbol: t }, 1).then(function (j) { var v = num(j.price); if (!(v > 0)) throw new Error("没有拿到 " + t + " 的价格"); state.quotes[t] = { price: v, at: Date.now(), date: todayET() }; return v; });
+    } else {
+      p = ensureHistory(t, d).then(function () {
+        var c = closeOnOrBefore(t, d);
+        if (!c) throw new Error(t + " 在 " + d + " 及之前没有收盘价，可能代码有误或当天之前未上市");
+        if (c.date !== d) err.textContent = d + " 不是交易日，已用 " + c.date + " 的收盘价。";
+        return c.price;
+      });
+    }
+    return p.then(function (v) { $("f-price").value = round4(v); return v; })
+      .catch(function (e) { if (e) err.textContent = apiError(e); throw e; })
+      .finally(function () { btn.disabled = false; btn.textContent = "取价"; });
+  }
+  $("f-auto").addEventListener("click", function () { lookupBuyPrice().catch(function () {}); });
+
+  $("addForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var err = $("addErr");
+    var t = cleanTicker($("f-ticker").value), d = $("f-date").value, px = num($("f-price").value), q = num($("f-qty").value), fee = num($("f-fee").value) || 0;
+    if (!t) { err.textContent = "请填写股票代码，例如 AAPL。"; return; }
+    if (!d || d > todayET()) { err.textContent = "买入日期不能晚于今天（美东时间）。"; return; }
+    if (!(q > 0)) { err.textContent = "股数必须大于 0。"; return; }
+    var go = function (price) {
+      state.positions.push({ id: uid(), ticker: t, buyDate: d, buyPrice: price, qty: q, fee: fee, status: "open" });
+      persist();
+      $("f-ticker").value = ""; $("f-price").value = ""; $("f-qty").value = ""; $("f-fee").value = "";
+      render(); refreshAll();
+    };
+    if (px > 0) { err.textContent = ""; go(px); }
+    else lookupBuyPrice().then(go).catch(function () {});
+  });
+
+  $("s-sell").addEventListener("click", function () {
+    var err = $("sellErr"); err.textContent = "";
+    var pos = state.positions.filter(function (p) { return p.id === $("s-pos").value; })[0];
+    var px = num($("s-price").value), fee = num($("s-fee").value) || 0;
+    if (!pos) return;
+    if (!(px > 0)) { err.textContent = "卖出价必须大于 0。"; return; }
+    var b = $("s-sell");
+    if (!b.classList.contains("armed")) {
+      b.classList.add("armed"); b.textContent = "确认：以 " + money(px) + " 卖出 " + pos.ticker;
+      setTimeout(function () { b.classList.remove("armed"); b.textContent = "记录这笔卖出"; }, 5000);
+      return;
+    }
+    b.classList.remove("armed"); b.textContent = "记录这笔卖出";
+    pos.status = "sold"; pos.sellDate = todayET(); pos.sellPrice = px; pos.sellFee = fee;
+    persist(); ticketPos = null; priceTyped = false; render();
+  });
+
+  function armDelete(btn, p) {
+    if (!btn.classList.contains("armed")) {
+      btn.classList.add("armed"); btn.textContent = "确认删除";
+      setTimeout(function () { btn.classList.remove("armed"); btn.textContent = "删除"; }, 4000);
+      return;
+    }
+    state.positions = state.positions.filter(function (x) { return x.id !== p.id; });
+    persist(); render();
+  }
+
+  // settings
+  $("k-key").value = state.key; $("k-auto").value = String(state.auto);
+  $("keyToggle").addEventListener("click", function () { $("keyPanel").hidden = !$("keyPanel").hidden; if (!$("keyPanel").hidden) $("k-key").focus(); });
+  $("keyForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var msg = $("keyMsg");
+    state.key = $("k-key").value.trim(); state.auto = +$("k-auto").value;
+    save(LS.key, state.key); save(LS.auto, state.auto); schedule();
+    if (!state.key) { msg.className = "err"; msg.textContent = "请填写 key。"; setLive("off"); return; }
+    msg.className = "status"; msg.textContent = "测试中…";
+    api("/price", { symbol: "AAPL" }, 1).then(function (j) {
+      msg.className = "ok"; msg.textContent = "连接成功，AAPL 当前价 " + money(num(j.price)) + "。";
+      setTimeout(function () { $("keyPanel").hidden = true; }, 1500);
+      refreshAll();
+    }).catch(function (e) { msg.className = "err"; msg.textContent = apiError(e); setLive("err", "连接失败"); });
+  });
+  $("refreshBtn").addEventListener("click", function () { refreshAll(); });
+
+  // backup
+  $("exportBtn").addEventListener("click", function () {
+    var data = JSON.stringify({ app: "holdbook", version: 1, exportedAt: new Date().toISOString(), positions: state.positions }, null, 2);
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    a.download = "holdbook-backup-" + todayET() + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    $("backupMsg").textContent = "已导出 " + state.positions.length + " 笔持仓。";
+  });
+  $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+  $("importFile").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var j = JSON.parse(r.result);
+        var list = (j.positions || []).filter(function (p) { return p && cleanTicker(p.ticker) && p.buyDate && num(p.buyPrice) > 0 && num(p.qty) > 0; })
+          .map(function (p) { return { id: String(p.id || uid()), ticker: cleanTicker(p.ticker), buyDate: String(p.buyDate).slice(0, 10), buyPrice: num(p.buyPrice), qty: num(p.qty), fee: num(p.fee) || 0, status: p.status === "sold" ? "sold" : "open", sellDate: p.sellDate ? String(p.sellDate).slice(0, 10) : undefined, sellPrice: num(p.sellPrice) || undefined, sellFee: num(p.sellFee) || 0 }; });
+        var ids = {}; state.positions.forEach(function (p) { ids[p.id] = 1; });
+        var added = list.filter(function (p) { return !ids[p.id]; });
+        state.positions = state.positions.concat(added); persist(); render(); refreshAll();
+        $("backupMsg").textContent = "已导入 " + added.length + " 笔持仓（重复的已跳过）。";
+      } catch (e) { $("backupMsg").textContent = "文件无法读取，请选择从这里导出的备份文件。"; }
+    };
+    r.readAsText(f); this.value = "";
+  });
+
+  // auto refresh
+  var timer = null;
+  function schedule() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    if (state.auto > 0) timer = setInterval(function () {
+      updateMarket();
+      if (document.visibilityState === "visible" && marketOpen()) refreshQuotes();
+    }, state.auto * 1000);
+  }
+
+  // ---------- start ----------
+  updateMarket(); setInterval(updateMarket, 60000);
+  render();
+  if (!state.key) { $("keyPanel").hidden = false; setLive("off"); }
+  else refreshAll();
+  schedule();
+  window.addEventListener("resize", function () { renderHistory(); });
+})();
+</script>
+</body>
+</html>
