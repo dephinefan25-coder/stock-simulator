@@ -42,7 +42,7 @@
   --shadow: 0 1px 2px rgba(18, 26, 38, 0.05), 0 10px 30px -20px rgba(18, 26, 38, 0.35);
   color-scheme: light;
 }
-/* 红涨绿跌: swap what "gain" and "loss" mean */
+/* Red-up / green-down (Chinese convention): swap what "gain" and "loss" mean */
 :root[data-colors="cn"] { --gain: var(--red); --gain-soft: var(--red-soft); --loss: var(--green); --loss-soft: var(--green-soft); }
 
 * { box-sizing: border-box; }
@@ -363,6 +363,8 @@ dialog { border-radius: 22px; }
 .ticket-grid .result { border-top: 0; padding-top: 0; border-left: 1px dashed var(--line); padding-left: 28px; }
 @media (max-width: 760px) { .ticket-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .ticket-grid .result { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line); padding-top: 14px; } }
 td.actions { white-space: nowrap; }
+/* Six tabs + status pills don't fit one row below ~1400px: drop the tabs onto their own row. */
+@media (min-width: 861px) and (max-width: 1400px) { .top { flex-wrap: wrap; } .top::after { content: ""; order: 5; flex-basis: 100%; height: 0; } .tabs { order: 6; } }
 @media (max-width: 1000px) { .ov-top, .ov-bottom { grid-template-columns: minmax(0, 1fr); } .stat-grid.four { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 860px) {
   .top { gap: 8px; }
@@ -371,6 +373,31 @@ td.actions { white-space: nowrap; }
   .top .pills { order: 7; }
   .hero-value { font-size: 2.2rem; }
 }
+/* Fundamentals page */
+.fund-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 4px 0 18px; border-bottom: 1px dashed var(--line); }
+.fund-logo { width: 52px; height: 52px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-soft); object-fit: contain; padding: 6px; flex: none; }
+.fund-logo.ph { display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; color: var(--accent); padding: 0; }
+.fund-id { flex: 1 1 220px; min-width: 0; }
+.fund-id h3 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.fund-id .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.fund-id .meta a { color: var(--accent); }
+.fund-px { text-align: right; }
+.fund-px .big { font-family: var(--font-num); font-size: 1.5rem; font-weight: 600; }
+.fund-px .status { display: block; }
+.range52 { margin: 18px 0 6px; }
+.range52 .bar { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--loss), var(--surface-2) 50%, var(--gain)); margin: 8px 0 6px; }
+.range52 .mark { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); transform: translate(-50%, -50%); box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.range52 .ends { display: flex; justify-content: space-between; font-family: var(--font-num); font-size: 0.78rem; color: var(--muted); }
+.fund-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 16px; }
+.fund-group { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+.fund-group h4 { margin: 0 0 8px; font-family: var(--font-display); font-size: 0.86rem; display: flex; align-items: center; gap: 8px; }
+.fund-group h4 .ic { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 0.75rem; }
+.fund-group dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; font-size: 0.84rem; }
+.fund-group dt { color: var(--muted); min-width: 0; }
+.fund-group dd { margin: 0; font-family: var(--font-num); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.fund-eps { margin-top: 16px; }
+.fund-eps svg { width: 100%; height: 170px; display: block; }
+.fund-desc { font-size: 0.78rem; color: var(--faint); margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -395,6 +422,7 @@ td.actions { white-space: nowrap; }
         <section class="group" aria-labelledby="g-look">
           <h3 id="g-look">外观</h3>
           <div class="two">
+            <label class="f">语言<select id="k-lang"><option value="zh">中文</option><option value="en">English</option></select></label>
             <label class="f">主题<select id="k-theme"><option value="light">浅色</option><option value="dark">深色</option><option value="system">跟随系统</option></select></label>
             <label class="f">涨跌颜色<select id="k-colors"><option value="cn">红涨绿跌</option><option value="us">绿涨红跌</option></select></label>
           </div>
@@ -443,6 +471,7 @@ td.actions { white-space: nowrap; }
         <a href="#overview" data-page="overview">总览</a>
         <a href="#holdings" data-page="holdings">持仓</a>
         <a href="#chart" data-page="chart">K 线</a>
+        <a href="#fund" data-page="fund">基本面</a>
         <a href="#news" data-page="news">新闻</a>
         <a href="#record" data-page="record">盈亏记录</a>
         <span class="tab-ink" id="tabInk" aria-hidden="true"></span>
@@ -452,12 +481,13 @@ td.actions { white-space: nowrap; }
         <span class="badge" id="mkt"><span class="dot" id="mktDot"></span><span id="mktText">美股状态</span></span>
         <span class="badge"><span class="dot" id="liveDot"></span><span id="liveText">未连接</span></span>
       </div>
+      <button type="button" class="ghost sm" id="langBtn" aria-label="Language / 语言">EN</button>
       <button type="button" class="ghost sm" id="refreshBtn">刷新</button>
       <button type="button" class="sm gold" id="addOpen">＋ 添加持仓</button>
     </header>
 
     <div class="content">
-      <!-- 总览 -->
+      <!-- Overview -->
       <section class="page" data-page="overview" aria-label="总览">
         <div class="ov-top">
           <article class="card hero-card">
@@ -493,7 +523,7 @@ td.actions { white-space: nowrap; }
         </div>
       </section>
 
-      <!-- 持仓 -->
+      <!-- Holdings -->
       <section class="page" data-page="holdings" aria-label="持仓" hidden>
         <div class="hold-stack">
           <article class="card" aria-labelledby="pos-h">
@@ -521,7 +551,7 @@ td.actions { white-space: nowrap; }
         </div>
       </section>
 
-      <!-- K 线 -->
+      <!-- Candlestick chart -->
       <section class="page" data-page="chart" aria-label="K 线" hidden>
         <article class="card" aria-labelledby="k-h">
           <div class="card-head">
@@ -543,7 +573,22 @@ td.actions { white-space: nowrap; }
         </article>
       </section>
 
-      <!-- 新闻 -->
+      <!-- Fundamentals -->
+      <section class="page" data-page="fund" aria-label="基本面" hidden>
+        <article class="card" aria-labelledby="fund-h">
+          <div class="card-head">
+            <h2 id="fund-h">公司基本面</h2>
+            <span class="status" id="fundStatus">来源 Finnhub · 每天更新一次</span>
+          </div>
+          <div class="kbar">
+            <div class="chips" id="fundChips" role="group" aria-label="选择股票"></div>
+            <button type="button" class="ghost sm" id="fundRefresh">刷新</button>
+          </div>
+          <div id="fundBody"></div>
+        </article>
+      </section>
+
+      <!-- News -->
       <section class="page" data-page="news" aria-label="新闻" hidden>
         <article class="card" aria-labelledby="news-h">
           <div class="card-head">
@@ -558,7 +603,7 @@ td.actions { white-space: nowrap; }
         </article>
       </section>
 
-      <!-- 盈亏记录 -->
+      <!-- P/L history -->
       <section class="page" data-page="record" aria-label="盈亏记录" hidden>
         <div class="stat-grid four" id="recStats"></div>
         <article class="card">
@@ -593,6 +638,312 @@ td.actions { white-space: nowrap; }
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- i18n ----------
+  // Source strings are Chinese; EN maps each one to English. T(s, a, b, ...) translates and fills {0}, {1}, ...
+  var EN = {
+    "基本面": "Fundamentals",
+    "公司基本面": "Company fundamentals",
+    "来源 Finnhub · 每天更新一次": "via Finnhub · refreshed daily",
+    "Finnhub 没有 {0} 的基本面数据": "Finnhub has no fundamentals for {0}",
+    "填写 Finnhub key 后显示基本面": "Add a Finnhub key to see fundamentals",
+    "基本面和新闻共用同一个 Finnhub key，在 finnhub.io 免费注册后填到“设置”里。": "Fundamentals use the same Finnhub key as news. Sign up free at finnhub.io and add it in Settings.",
+    "添加持仓后显示公司基本面": "Add a position to see company fundamentals",
+    "也可以在 K 线图里查看任意代码，这里会显示它的基本面。": "You can also look up any ticker on the Chart page and its fundamentals will show here.",
+    "正在加载 {0} 的基本面…": "Loading {0} fundamentals…",
+    "来源 Finnhub · 更新于 {0}": "via Finnhub · updated {0}",
+    "暂无数据": "No data",
+    "上市 {0}": "IPO {0}",
+    "官网 ↗": "Website ↗",
+    "市值 {0}": "Market cap {0}",
+    "52 周区间": "52-week range",
+    "距高点 {0}": "{0} from high",
+    "低 {0}": "Low {0}",
+    "高 {0}": "High {0}",
+    "估值": "Valuation",
+    "市盈率 P/E (TTM)": "P/E (TTM)",
+    "每股收益 EPS (TTM)": "EPS (TTM)",
+    "市净率 P/B": "P/B",
+    "市销率 P/S": "P/S",
+    "营收 (TTM, 估算)": "Revenue (TTM, est.)",
+    "盈利能力": "Profitability",
+    "毛利率": "Gross margin",
+    "营业利润率": "Operating margin",
+    "净利率": "Net margin",
+    "ROE 净资产收益率": "Return on equity",
+    "ROA 总资产收益率": "Return on assets",
+    "增长": "Growth",
+    "营收同比 (TTM)": "Revenue YoY (TTM)",
+    "EPS 同比 (TTM)": "EPS YoY (TTM)",
+    "营收 5 年年化": "Revenue 5Y CAGR",
+    "EPS 5 年年化": "EPS 5Y CAGR",
+    "分红与风险": "Dividends & risk",
+    "股息率": "Dividend yield",
+    "每股年股息": "Annual dividend / share",
+    "Beta 波动系数": "Beta",
+    "10 日平均成交量": "10-day avg volume",
+    "财务健康": "Financial health",
+    "流动比率": "Current ratio",
+    "速动比率": "Quick ratio",
+    "负债 / 权益": "Debt / equity",
+    "总股本": "Shares outstanding",
+    "年度每股收益 (EPS)": "Annual EPS",
+    "数据来自 Finnhub 免费接口，TTM 表示最近 12 个月。仅供参考，不构成投资建议。": "Data from Finnhub's free API. TTM = trailing twelve months. For reference only, not investment advice.",
+    " 查看 K 线": " – view chart",
+    "API key 无效或无权限：": "Invalid or unauthorized API key: ",
+    "Finnhub key 无效或无权限": "Invalid or unauthorized Finnhub key",
+    "Finnhub 免费版主要覆盖北美上市公司。": "Finnhub's free plan mainly covers North American listed companies.",
+    "Finnhub 请求太频繁，请稍后再刷新": "Too many Finnhub requests. Try refreshing later.",
+    "{0} / {1} 天": "{0} / {1} days",
+    "{0} 不是交易日，已用 {1} 的收盘价。": "{0} was not a trading day, so the {1} close was used.",
+    "{0} 分钟前": "{0} min ago",
+    "{0} 在 {1} 及之前没有收盘价，可能代码有误或当天之前未上市": "{0} has no close on or before {1}. The ticker may be wrong, or it wasn't listed yet.",
+    "{0} 天": "{0} d",
+    "{0} 对比 {1}": "{0} vs {1}",
+    "{0} 小时前": "{0} h ago",
+    "{0} 日 K 线图": "{0} daily candlestick chart",
+    "{0} 暂无日线数据。": "No daily data for {0} yet.",
+    "{0} 笔持仓中": "{0} open positions",
+    "{0} 股 @ {1}（{2}）": "{0} sh @ {1} ({2})",
+    "{0} 股 · 成本 {1}": "{0} sh · cost {1}",
+    "{0} 起": "since {0}",
+    "—（不足 30 天）": "— (under 30 days)",
+    "上涨天数": "Up days",
+    "也可以在 K 线图里查看任意代码，这里会一起显示它的新闻。": "You can also look up any ticker on the Chart page, and its news will show here too.",
+    "也可以在右上角输入任意代码（如 TSLA）直接查看。": "Or type any ticker (like TSLA) in the box above to look it up.",
+    "买 {0}": "Buy {0}",
+    "买入 {0}": "Bought {0}",
+    "买入价": "Buy price",
+    "买入价（暂无行情）": "buy price (no quote yet)",
+    "买入日期不能晚于今天（美东时间）。": "Buy date can't be later than today (US Eastern).",
+    "买入日期选在过去，会自动补算从那天起每个交易日的盈亏。": "Pick a past buy date and every trading day's P/L since then is filled in automatically.",
+    "买卖手续费合计": "Total fees (buy + sell)",
+    "低": "L",
+    "佣金 {0} + 监管费 {1}": "commission {0} + regulatory {1}",
+    "先填股票代码和买入日期。": "Enter a ticker and buy date first.",
+    "全部": "All",
+    "全部持仓": "All holdings",
+    "删除": "Delete",
+    "卖出": "Sell",
+    "卖出价": "Sell price",
+    "卖出价必须大于 0。": "Sell price must be greater than 0.",
+    "卖出可得（扣费后）": "Proceeds (after fees)",
+    "取价": "Fetch",
+    "取价中…": "Fetching prices…",
+    "在 finnhub.io 免费注册，把 API key 填到“设置”里的“Finnhub API key”。": "Sign up free at finnhub.io and paste the API key into Settings under \"Finnhub key\".",
+    "在左侧设置里填写 Finnhub key 后显示新闻。": "Add a Finnhub key in Settings to see news.",
+    "填写 API key 后显示 {0} 的 K 线。": "Add your API key to see the {0} chart.",
+    "填写 Finnhub key 后显示新闻": "Add a Finnhub key to see news",
+    "实时 {0}": "Live {0}",
+    "实时价 {0}": "Live prices {0}",
+    "已删除 {0} 的这笔持仓": "Deleted this {0} position",
+    "已卖出 {0}": "Sold {0}",
+    "已卖出 {0} 笔": "{0} sold",
+    "已导入 {0} 笔持仓（重复的已跳过）。": "Imported {0} positions (duplicates skipped).",
+    "已导出 {0} 笔持仓。": "Exported {0} positions.",
+    "已添加 {0}：{1} 股 @ {2}": "Added {0}: {1} sh @ {2}",
+    "已记录卖出 {0}，盈亏 {1}": "Recorded sale of {0}, P/L {1}",
+    "已超出免费额度（每分钟 8 次 / 每天 800 次），稍后再试": "Free quota exceeded (8 per minute / 800 per day). Try again later.",
+    "市值": "Value",
+    "年化收益": "Annualized return",
+    "开": "O",
+    "当初花费（含买入费）": "Cost (incl. buy fee)",
+    "当日": "Day",
+    "当日变化": "Day change",
+    "找不到该股票或日期：": "Ticker or date not found: ",
+    "持仓市值": "Market value",
+    "持有": "Held",
+    "持有天数": "Days held",
+    "按你输入的价格卖出，能赚": "Selling at your price, you'd make",
+    "按实时价，已扣卖出手续费": "At live prices, after sell fees",
+    "按当前价格卖出，能赚": "Selling at the current price, you'd make",
+    "按最近收盘价，已扣卖出手续费": "At last close, after sell fees",
+    "接口错误": "API error",
+    "收": "C",
+    "收益率": "Return",
+    "收盘 {0}": "Close {0}",
+    "文件无法读取，请选择从这里导出的备份文件。": "Couldn't read that file. Choose a backup exported from this page.",
+    "新闻接口返回异常": "The news API returned an unexpected response",
+    "日期": "Date",
+    "暂无持仓": "No positions",
+    "最好的一天": "Best day",
+    "最差的一天": "Worst day",
+    "最新 {0}": "Latest {0}",
+    "最近 7 天 · 来源 Finnhub": "Last 7 days · via Finnhub",
+    "最近 7 天没有新闻": "No news in the last 7 days",
+    "未填写 API key": "No API key",
+    "未知错误": "Unknown error",
+    "未连接": "Not connected",
+    "正在加载 {0} 更早的历史数据…": "Loading older {0} history…",
+    "正在加载 {0} 的日 K 线…": "Loading {0} daily chart…",
+    "正在加载或最近 7 天没有新闻。": "Loading, or no news in the last 7 days.",
+    "正在加载新闻…": "Loading news…",
+    "每日累计盈亏": "Cumulative P/L by day",
+    "每股差价": "Gain per share",
+    "没有拿到 {0} 的价格": "Couldn't get a price for {0}",
+    "测试中…": "Testing…",
+    "涨跌": "Chg",
+    "添加持仓后显示 K 线": "Add a position to see its chart",
+    "添加持仓后显示相关公司新闻": "Add a position to see company news",
+    "添加持仓后显示相关新闻。": "Add a position to see related news.",
+    "添加持仓后，这里会出现每日盈亏曲线": "Add a position and your daily P/L curve appears here",
+    "添加持仓后，这里会显示按任意价格卖出能赚多少。": "Add a position to see what you'd make selling at any price.",
+    "点右上角“＋ 添加持仓”。例如：AAPL，买入日期选 2025-01-02，填 10 股，买入价会自动取当天收盘价。": "Tap \"＋ Add position\" at the top right. For example: AAPL, buy date 2025-01-02, 10 shares. The buy price fills in from that day's close.",
+    "现价": "Price",
+    "盈亏": "P/L",
+    "盘中": "intraday",
+    "确认删除": "Confirm delete",
+    "确认：以 {0} 卖出 {1}": "Confirm: sell {1} at {0}",
+    "示例：以 $350 买入 10 股，买入费 {0}（{1}）；卖出费 {2}（{3}）。监管费：SEC 每卖出 $100 万收 $20.60，FINRA 每卖出 1 股收 $0.000166（每单最多 $8.30），CAT 每股 $0.000003。已添加的持仓保留当时记录的买入费。": "Example: buying 10 shares at $350 costs {0} ({1}); selling costs {2} ({3}). Regulatory fees: SEC $20.60 per $1M sold, FINRA $0.000166 per share sold (max $8.30 per order), CAT $0.000003 per share. Existing positions keep the buy fee recorded when added.",
+    "等待额度…": "Waiting for quota…",
+    "累计": "Total",
+    "累计盈亏": "Cumulative P/L",
+    "美股交易中": "Market open",
+    "美股休市": "Market closed",
+    "股数": "Shares",
+    "股数必须大于 0。": "Shares must be greater than 0.",
+    "股票": "Stock",
+    "自动": "Auto",
+    "自动 {0}": "Auto {0}",
+    "行情连接成功": "Market data connected",
+    "记录天数": "Days tracked",
+    "记录这笔卖出": "Record this sale",
+    "请先在“设置”里填写 key": "Add your key in Settings first",
+    "请填写 key。": "Please enter a key.",
+    "请填写股票代码，例如 AAPL。": "Enter a ticker, e.g. AAPL.",
+    "请输入卖出价。": "Enter a sell price.",
+    "还没有持仓": "No positions yet",
+    "还没有盈亏记录。": "No P/L history yet.",
+    "连接失败": "Connection failed",
+    "连接成功，AAPL 当前价 {0}。": "Connected. AAPL is at {0}.",
+    "量": "Vol",
+    "需要至少两个交易日": "Needs at least two trading days",
+    "高": "H",
+    "＋ 添加一只股票": "＋ Add a stock",
+    "设置": "Settings",
+    "美股模拟持仓 · 不涉及真实交易": "US stock paper portfolio · no real trades",
+    "数据源": "Data sources",
+    "Twelve Data key（行情，必填）": "Twelve Data key (prices, required)",
+    "粘贴你的 key": "Paste your key",
+    "Finnhub key（新闻，可选）": "Finnhub key (news, optional)",
+    "finnhub.io 免费注册": "free at finnhub.io",
+    "自动刷新（交易时段）": "Auto refresh (market hours)",
+    "每 1 分钟": "Every 1 min",
+    "每 5 分钟": "Every 5 min",
+    "关闭": "Off",
+    "保存并测试连接": "Save & test connection",
+    "key 只保存在这台设备的浏览器里。": "Keys are stored only in this browser on this device.",
+    "免费版每分钟 8 次、每天 800 次请求。": "free plan: 8 requests per minute, 800 per day.",
+    "外观": "Appearance",
+    "语言": "Language",
+    "主题": "Theme",
+    "浅色": "Light",
+    "深色": "Dark",
+    "跟随系统": "System",
+    "涨跌颜色": "Up/down colors",
+    "红涨绿跌": "Red = up",
+    "绿涨红跌": "Green = up",
+    "手续费": "Fees",
+    "收费方式": "Pricing",
+    "IBKR Pro 固定": "IBKR Pro Fixed",
+    "IBKR Lite（免佣金）": "IBKR Lite (no commission)",
+    "自定义": "Custom",
+    "每单固定 ($)": "Per order ($)",
+    "每股 ($)": "Per share ($)",
+    "每单最低 ($)": "Min per order ($)",
+    "最高 (成交额 %)": "Max (% of trade)",
+    "按比例 (%)": "Percent of trade (%)",
+    "监管费": "Regulatory fees",
+    "收取": "Charge",
+    "不收": "Don't charge",
+    "数据备份": "Backup",
+    "导出 JSON": "Export JSON",
+    "导入备份": "Import backup",
+    "持仓保存在当前浏览器，换设备时用备份迁移。": "Positions live in this browser. Use a backup to move them to another device.",
+    "所有交易均为模拟。历史数据为每日收盘价（美东时间），交易时段内今天使用实时价。未计算税和分红。行情来自 Twelve Data，新闻来自 Finnhub。": "All trades are simulated. History uses daily closes (US Eastern); during market hours today uses the live price. Taxes and dividends are not included. Prices from Twelve Data, news from Finnhub.",
+    "打开或收起设置菜单": "Open or close settings",
+    "页面": "Pages",
+    "总览": "Overview",
+    "持仓": "Holdings",
+    "K 线": "Chart",
+    "新闻": "News",
+    "盈亏记录": "P/L history",
+    "美股状态": "Market status",
+    "刷新": "Refresh",
+    "＋ 添加持仓": "＋ Add position",
+    "现在全部卖出可得": "If you sold everything now",
+    "持仓成本": "Cost basis",
+    "已实现盈亏": "Realized P/L",
+    "已卖出 0 笔": "0 sold",
+    "最近交易日变化": "Last trading day",
+    "表现最好": "Top performer",
+    "按收益率": "By return",
+    "我的股票": "My stocks",
+    "查看全部持仓 →": "All holdings →",
+    "已实现 + 浮动（扣手续费）": "Realized + unrealized (after fees)",
+    "当日涨": "Day up",
+    "当日跌": "Day down",
+    "最新消息": "Latest news",
+    "更多 →": "More →",
+    "持仓明细": "Positions",
+    "点一行选中股票，K 线和卖出试算会跟着切换": "Click a row to select it; the chart and sell calculator follow",
+    "如果现在卖出": "If you sell now",
+    "卖出价 ($)": "Sell price ($)",
+    "卖出手续费 ($)": "Sell fee ($)",
+    "▲ 买入 ▼ 卖出 ┄ 买入价": "▲ buy ▼ sell ┄ buy price",
+    "选择股票": "Choose a stock",
+    "查看其它代码": "Other ticker",
+    "查看其它股票代码": "Look up another ticker",
+    "查看": "View",
+    "时间范围": "Time range",
+    "1月": "1M",
+    "3月": "3M",
+    "6月": "6M",
+    "1年": "1Y",
+    "3年": "3Y",
+    "5年": "5Y",
+    "公司新闻": "Company news",
+    "选择新闻范围": "Choose news filter",
+    "刷新新闻": "Refresh news",
+    "逐日盈亏": "Daily P/L",
+    "每个交易日按收盘价计算，已扣买卖手续费": "Each trading day at the close, after buy and sell fees",
+    "添加模拟持仓": "Add a paper position",
+    "买入日期可以选过去任意一天，买入价和手续费留空会自动计算。": "The buy date can be any past day. Leave price and fee blank to fill them in automatically.",
+    "股票代码": "Ticker",
+    "买入日期": "Buy date",
+    "买入价 ($)": "Buy price ($)",
+    "按买入日期自动取价": "Fetch the close on the buy date",
+    "买入手续费 ($)": "Buy fee ($)",
+    "添加持仓": "Add position",
+    "Holdbook 美股模拟持仓": "Holdbook · US stock paper portfolio"
+    };
+  var LANG = (function () { try { var v = JSON.parse(localStorage.getItem("hb.lang")); if (v === "zh" || v === "en") return v; } catch (e) {} return /^zh/i.test(navigator.language || "") ? "zh" : "en"; })();
+  function T(s) {
+    var r = LANG === "en" && EN[s] != null ? EN[s] : s;
+    for (var i = 1; i < arguments.length; i++) r = r.split("{" + (i - 1) + "}").join(arguments[i]);
+    return r;
+  }
+  function LOC() { return LANG === "en" ? "en-US" : "zh-CN"; }
+  // Static markup: remember every Chinese text node / attribute once, then swap it on each language change.
+  var staticText = [];
+  function captureStatic() {
+    var cjk = /[\u4e00-\u9fff]/, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) { var t = n.nodeValue.trim(); if (t && cjk.test(t) && n.parentNode.nodeName !== "SCRIPT") staticText.push({ node: n, raw: n.nodeValue, zh: t }); }
+    document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(function (e) {
+      ["placeholder", "aria-label", "title"].forEach(function (a) { var v = e.getAttribute(a); if (v && cjk.test(v)) staticText.push({ el: e, attr: a, zh: v }); });
+    });
+  }
+  function applyStatic() {
+    staticText.forEach(function (x) {
+      if (x.node) x.node.nodeValue = x.raw.replace(x.zh, T(x.zh));
+      else x.el.setAttribute(x.attr, T(x.zh));
+    });
+    document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+    document.title = T("Holdbook 美股模拟持仓");
+    var b = document.getElementById("langBtn"); if (b) { b.textContent = LANG === "en" ? "中文" : "EN"; b.title = LANG === "en" ? "切换到中文" : "Switch to English"; }
+    var sel = document.getElementById("k-lang"); if (sel) sel.value = LANG;
+  }
+  captureStatic(); applyStatic();
   var API = "https://api.twelvedata.com";
   var LS = { fees: "hb.fees", pos: "hb.positions", key: "hb.apikey", auto: "hb.auto", hist: "hb.history", quotes: "hb.quotes", colors: "hb.colors", kview: "hb.kview" };
 
@@ -607,7 +958,7 @@ td.actions { white-space: nowrap; }
     newsKey: load("hb.newskey", ""),
     newsView: load("hb.newsview", "*"),
     auto: load(LS.auto, 60),
-    colors: load(LS.colors, "cn"),
+    colors: load(LS.colors, LANG === "en" ? "us" : "cn"),
     fees: load(LS.fees, { model: "ibkr_fixed", perOrder: 0, perShare: 0.005, min: 1, maxPct: 1, pct: 0, reg: true }),
     kview: load(LS.kview, { ticker: "", range: 130 })
   };
@@ -621,7 +972,7 @@ td.actions { white-space: nowrap; }
       save(LS.hist, state.history);
     }
   }
-  // Default history depth: 5 years. "全部" loads about 19 years (Twelve Data returns at most 5000 daily bars per request).
+  // Default history depth: 5 years. "All" loads about 19 years (Twelve Data returns at most 5000 daily bars per request).
   function yearsAgo(n) { return new Date(Date.parse(todayET() + "T00:00:00Z") - n * 365.25 * 86400000).toISOString().slice(0, 10); }
   var HIST_YEARS = 5, FULL_YEARS = 19;
 
@@ -647,7 +998,7 @@ td.actions { white-space: nowrap; }
   function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) for (var k in attrs) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } if (text != null) e.textContent = text; return e; }
   function cleanTicker(s) { return String(s || "").trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, ""); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function timeStr(ms) { return new Date(ms).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }); }
+  function timeStr(ms) { return new Date(ms).toLocaleTimeString(LOC(), { hour: "2-digit", minute: "2-digit" }); }
 
   // ---------- API with rate limit (8 credits / minute on free plan) ----------
   var used = [];
@@ -656,26 +1007,26 @@ td.actions { white-space: nowrap; }
       (function tick() {
         var now = Date.now(); used = used.filter(function (t) { return now - t < 61000; });
         if (used.length + n <= 8 || used.length === 0) { for (var i = 0; i < n; i++) used.push(now); resolve(); }
-        else { setLive("wait", "等待额度…"); setTimeout(tick, 61000 - (now - used[0]) + 200); }
+        else { setLive("wait", T("等待额度…")); setTimeout(tick, 61000 - (now - used[0]) + 200); }
       })();
     });
   }
   function api(path, params, credits) {
-    if (!state.key) return Promise.reject(new Error("请先在“设置”里填写 key"));
+    if (!state.key) return Promise.reject(new Error(T("请先在“设置”里填写 key")));
     params.apikey = state.key;
     var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
     return waitForCredits(credits || 1).then(function () { return fetch(API + path + "?" + qs); })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (j && j.status === "error") { var e = new Error(j.message || "接口错误"); e.code = j.code; throw e; }
+        if (j && j.status === "error") { var e = new Error(j.message || T("接口错误")); e.code = j.code; throw e; }
         return j;
       });
   }
   function apiError(e) {
-    if (!e) return "未知错误";
-    if (e.code === 401 || e.code === 403) return "API key 无效或无权限：" + e.message;
-    if (e.code === 429) return "已超出免费额度（每分钟 8 次 / 每天 800 次），稍后再试";
-    if (e.code === 400 || e.code === 404) return "找不到该股票或日期：" + e.message;
+    if (!e) return T("未知错误");
+    if (e.code === 401 || e.code === 403) return T("API key 无效或无权限：") + e.message;
+    if (e.code === 429) return T("已超出免费额度（每分钟 8 次 / 每天 800 次），稍后再试");
+    if (e.code === 400 || e.code === 404) return T("找不到该股票或日期：") + e.message;
     return e.message || String(e);
   }
 
@@ -730,7 +1081,7 @@ td.actions { white-space: nowrap; }
     var tickers = openTickers();
     if (!tickers.length || !state.key) { setLive(state.key ? "idle" : "off"); return Promise.resolve(); }
     if (quoting) return quoting;
-    setLive("load", "取价中…");
+    setLive("load", T("取价中…"));
     var chunks = []; for (var i = 0; i < tickers.length; i += 8) chunks.push(tickers.slice(i, i + 8));
     var chain = Promise.resolve();
     chunks.forEach(function (chunk) {
@@ -738,7 +1089,7 @@ td.actions { white-space: nowrap; }
         var now = Date.now();
         if (chunk.length === 1) j = (function () { var o = {}; o[chunk[0]] = j; return o; })();
         chunk.forEach(function (t) { var r = j[t]; var p = r && num(r.price); if (p > 0) state.quotes[t] = { price: p, at: now, date: todayET() }; });
-        persist(); setLive("on", "实时价 " + timeStr(now)); render();
+        persist(); liveAt = now; setLive("on", T("实时价 {0}", timeStr(now))); render();
       });
     });
     quoting = chain.catch(function (e) { setLive("err", apiError(e)); }).then(function () { quoting = null; });
@@ -750,18 +1101,20 @@ td.actions { white-space: nowrap; }
     state.positions.forEach(function (p) { var f = p.buyDate < yearAgo ? p.buyDate : yearAgo; if (!froms[p.ticker] || f < froms[p.ticker]) froms[p.ticker] = f; });
     if (state.kview.ticker && !froms[state.kview.ticker]) froms[state.kview.ticker] = yearAgo;
     var chain = Promise.resolve();
-    Object.keys(froms).forEach(function (t) { chain = chain.then(function () { return ensureHistory(t, froms[t]).catch(function (e) { setLive("err", t + "：" + apiError(e)); }); }); });
+    Object.keys(froms).forEach(function (t) { chain = chain.then(function () { return ensureHistory(t, froms[t]).catch(function (e) { setLive("err", t + ": " + apiError(e)); }); }); });
     return chain.then(function () { render(); return refreshQuotes(); });
   }
 
+  var liveKind = "off", liveAt = 0;
   function setLive(kind, text) {
+    liveKind = kind;
     var d = $("liveDot"); d.className = "dot" + (kind === "on" ? " on" : kind === "err" ? " err" : "");
-    $("liveText").textContent = text || (kind === "off" ? "未填写 API key" : "未连接");
+    $("liveText").textContent = text || (kind === "off" ? T("未填写 API key") : T("未连接"));
   }
   function updateMarket() {
     var open = marketOpen();
     $("mktDot").className = "dot" + (open ? " on" : "");
-    $("mktText").textContent = open ? "美股交易中" : "美股休市";
+    $("mktText").textContent = open ? T("美股交易中") : T("美股休市");
   }
 
   // ---------- derived numbers ----------
@@ -790,15 +1143,15 @@ td.actions { white-space: nowrap; }
     return { total: Math.round((comm + reg) * 100) / 100, comm: comm, reg: reg };
   }
   function sellFeeAt(p, price) { return feeFor("sell", p.qty, price).total; }
-  function feeText(side, qty, price) { var r = feeFor(side, qty, price); return "佣金 " + money(r.comm) + " + 监管费 " + money(r.reg); }
+  function feeText(side, qty, price) { var r = feeFor(side, qty, price); return T("佣金 {0} + 监管费 {1}", money(r.comm), money(r.reg)); }
 
   function costOf(p) { return p.buyPrice * p.qty + (p.fee || 0); }
   function realizedOf(p) { return (p.sellPrice * p.qty - (p.sellFee || 0)) - costOf(p); }
   function currentPrice(p) {
     var q = state.quotes[p.ticker], c = closeOnOrBefore(p.ticker, todayET());
-    if (q && q.date && (!c || q.date >= c.date)) return { price: q.price, label: (marketOpen() ? "实时 " : "最新 ") + timeStr(q.at), live: true };
-    if (c && c.date >= p.buyDate) return { price: c.price, label: "收盘 " + c.date };
-    return { price: p.buyPrice, label: "买入价（暂无行情）" };
+    if (q && q.date && (!c || q.date >= c.date)) return { price: q.price, label: T(marketOpen() ? T("实时 {0}") : T("最新 {0}"), timeStr(q.at)), live: true };
+    if (c && c.date >= p.buyDate) return { price: c.price, label: T("收盘 {0}", c.date) };
+    return { price: p.buyPrice, label: T("买入价（暂无行情）") };
   }
   // price used for a past day in the history
   function priceOnDay(p, date) {
@@ -831,9 +1184,9 @@ td.actions { white-space: nowrap; }
     var box = $("stockCards"); box.textContent = "";
     state.positions.filter(function (p) { return p.status !== "sold"; }).forEach(function (p) {
       var c = currentPrice(p), gl = c.price * p.qty - sellFeeAt(p, c.price) - costOf(p);
-      var b = el("button", { type: "button", class: "card stock" + (p.ticker === selTicker() ? " gold-edge" : ""), "aria-label": p.ticker + " 查看 K 线" });
+      var b = el("button", { type: "button", class: "card stock" + (p.ticker === selTicker() ? " gold-edge" : ""), "aria-label": p.ticker + T(" 查看 K 线") });
       var top = el("div", { class: "s-top" }); top.appendChild(el("span", { class: "s-tk", "data-l": p.ticker.charAt(0) }, p.ticker)); top.appendChild(el("span", { class: "s-px" }, money(c.price))); b.appendChild(top);
-      b.appendChild(el("span", { class: "s-sub" }, fmtQty(p.qty) + " 股 · 成本 " + money(p.buyPrice) + " · " + c.label));
+      b.appendChild(el("span", { class: "s-sub" }, T("{0} 股 · 成本 {1}", fmtQty(p.qty), money(p.buyPrice)) + " · " + c.label));
       var sp = el("div", { style: "height:46px" }); b.appendChild(sp);
       var h = state.history[p.ticker], closes = h ? Object.keys(h.closes).sort().slice(-30).map(function (d) { return h.closes[d]; }) : [];
       if (closes.length && c.live) closes.push(c.price);
@@ -842,11 +1195,11 @@ td.actions { white-space: nowrap; }
       b.addEventListener("click", function () { selectPosition(p); location.hash = "#chart"; });
       box.appendChild(b);
     });
-    var add = el("button", { type: "button", class: "card stock add" }, "＋ 添加一只股票");
+    var add = el("button", { type: "button", class: "card stock add" }, T("＋ 添加一只股票"));
     add.addEventListener("click", function () { openAdd(); });
     box.appendChild(add);
   }
-  function render() { renderCards(); renderTiles(); renderPositions(); renderTicket(); renderKline(); renderNews(); renderHistory(); }
+  function render() { renderCards(); renderTiles(); renderPositions(); renderTicket(); renderKline(); renderFund(); renderNews(); renderHistory(); }
 
   function renderTiles() {
     var open = state.positions.filter(function (p) { return p.status !== "sold"; });
@@ -856,13 +1209,13 @@ td.actions { white-space: nowrap; }
     sold.forEach(function (p) { real += realizedOf(p); });
     var unreal = value - cost;
     $("t-cost").textContent = money(cost);
-    $("t-open").textContent = open.length ? open.length + " 笔持仓中" : "暂无持仓";
+    $("t-open").textContent = open.length ? T("{0} 笔持仓中", open.length) : T("暂无持仓");
     $("t-value").textContent = money(value);
-    $("t-asof").textContent = open.length ? (live ? "按实时价，已扣卖出手续费" : "按最近收盘价，已扣卖出手续费") : "—";
+    $("t-asof").textContent = open.length ? (live ? T("按实时价，已扣卖出手续费") : T("按最近收盘价，已扣卖出手续费")) : "—";
     setVal($("t-unreal"), signed(unreal), unreal);
     setVal($("t-unreal-pct"), cost ? pct(unreal / cost) : "0.00%", unreal);
     setVal($("t-real"), signed(real), real);
-    $("t-real-n").textContent = "已卖出 " + sold.length + " 笔";
+    $("t-real-n").textContent = T("已卖出 {0} 笔", sold.length);
     var best = null;
     open.forEach(function (p) { var c = currentPrice(p), r = (c.price * p.qty - sellFeeAt(p, c.price) - costOf(p)) / costOf(p); if (!best || r > best.r) best = { t: p.ticker, r: r }; });
     setVal($("t-best"), best ? best.t + " " + pct(best.r) : "—", best ? best.r : 0);
@@ -870,20 +1223,20 @@ td.actions { white-space: nowrap; }
     if (dates.length >= 2) {
       var a = totalOn(dates[dates.length - 2]).total, b = totalOn(dates[dates.length - 1]).total;
       setVal($("t-day"), signed(b - a), b - a);
-      $("t-day-d").textContent = dates[dates.length - 1] + " 对比 " + dates[dates.length - 2];
-    } else { setVal($("t-day"), money(0), 0); $("t-day-d").textContent = "需要至少两个交易日"; }
+      $("t-day-d").textContent = T("{0} 对比 {1}", dates[dates.length - 1], dates[dates.length - 2]);
+    } else { setVal($("t-day"), money(0), 0); $("t-day-d").textContent = T("需要至少两个交易日"); }
   }
 
   function renderPositions() {
     var box = $("posBox"); box.textContent = "";
     if (!state.positions.length) {
       var e = el("div", { class: "empty" });
-      e.appendChild(el("strong", null, "还没有持仓"));
-      e.appendChild(document.createTextNode("点右上角“＋ 添加持仓”。例如：AAPL，买入日期选 2025-01-02，填 10 股，买入价会自动取当天收盘价。"));
+      e.appendChild(el("strong", null, T("还没有持仓")));
+      e.appendChild(document.createTextNode(T("点右上角“＋ 添加持仓”。例如：AAPL，买入日期选 2025-01-02，填 10 股，买入价会自动取当天收盘价。")));
       box.appendChild(e); return;
     }
     var t = el("table"), thead = el("thead"), hr = el("tr");
-    ["股票", "股数", "买入价", "现价", "市值", "盈亏", "收益率", "持有", ""].forEach(function (h) { hr.appendChild(el("th", null, h)); });
+    [T("股票"), T("股数"), T("买入价"), T("现价"), T("市值"), T("盈亏"), T("收益率"), T("持有"), ""].forEach(function (h) { hr.appendChild(el("th", null, h)); });
     thead.appendChild(hr); t.appendChild(thead);
     var tb = el("tbody");
     state.positions.slice().sort(function (a, b) {
@@ -894,11 +1247,11 @@ td.actions { white-space: nowrap; }
       var tr = el("tr", { class: "rowsel" + (sold ? " sold" : "") + (p.ticker === selTicker() ? " sel" : ""), tabindex: "0" });
       tr.addEventListener("click", function () { selectPosition(p); });
       tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target === tr) selectPosition(p); });
-      var tk = el("td", { class: "tk" }, p.ticker); tk.appendChild(el("small", null, sold ? "已卖出 " + p.sellDate : "买入 " + p.buyDate)); tr.appendChild(tk);
+      var tk = el("td", { class: "tk" }, p.ticker); tk.appendChild(el("small", null, T(sold ? T("已卖出 {0}") : T("买入 {0}"), sold ? p.sellDate : p.buyDate))); tr.appendChild(tk);
       tr.appendChild(el("td", null, fmtQty(p.qty)));
       tr.appendChild(el("td", null, money(p.buyPrice)));
       if (sold) {
-        pc.appendChild(document.createTextNode(money(p.sellPrice))); pc.appendChild(el("span", { class: "stale" }, "卖出价"));
+        pc.appendChild(document.createTextNode(money(p.sellPrice))); pc.appendChild(el("span", { class: "stale" }, T("卖出价")));
         value = p.sellPrice * p.qty - (p.sellFee || 0); gl = realizedOf(p); held = daysBetween(p.buyDate, p.sellDate);
       } else {
         var c = currentPrice(p), lp = lastPx[p.ticker];
@@ -911,14 +1264,14 @@ td.actions { white-space: nowrap; }
       tr.appendChild(el("td", null, money(value)));
       tr.appendChild(el("td", { class: cls(gl) }, signed(gl)));
       var rc = el("td"); rc.appendChild(el("span", { class: "pill " + (cls(gl) || "flat") }, pct(gl / costOf(p)))); tr.appendChild(rc);
-      tr.appendChild(el("td", null, Math.max(0, held) + " 天"));
+      tr.appendChild(el("td", null, T("{0} 天", Math.max(0, held))));
       var ac = el("td", { class: "actions" });
       if (!sold) {
-        var sb = el("button", { type: "button", class: "ghost sm" }, "卖出");
+        var sb = el("button", { type: "button", class: "ghost sm" }, T("卖出"));
         sb.addEventListener("click", function (ev) { ev.stopPropagation(); selectPosition(p); $("s-price").focus(); $("sell-h").scrollIntoView({ behavior: "smooth", block: "center" }); });
         ac.appendChild(sb);
       }
-      var del = el("button", { type: "button", class: "danger sm" }, "删除");
+      var del = el("button", { type: "button", class: "danger sm" }, T("删除"));
       del.addEventListener("click", function (ev) { ev.stopPropagation(); armDelete(del, p); });
       ac.appendChild(del); tr.appendChild(ac);
       tb.appendChild(tr);
@@ -944,11 +1297,11 @@ td.actions { white-space: nowrap; }
     var off = !open.length;
     sel.disabled = off; $("s-price").disabled = off; $("s-fee").disabled = off; $("s-sell").disabled = off;
     if (off) {
-      sel.appendChild(el("option", { value: "" }, "暂无持仓"));
-      $("s-result").textContent = ""; $("s-result").appendChild(el("span", { class: "status" }, "添加持仓后，这里会显示按任意价格卖出能赚多少。"));
+      sel.appendChild(el("option", { value: "" }, T("暂无持仓")));
+      $("s-result").textContent = ""; $("s-result").appendChild(el("span", { class: "status" }, T("添加持仓后，这里会显示按任意价格卖出能赚多少。")));
       ticketPos = null; return;
     }
-    open.forEach(function (p) { sel.appendChild(el("option", { value: p.id }, p.ticker + " · " + fmtQty(p.qty) + " 股 @ " + money(p.buyPrice) + "（" + p.buyDate + "）")); });
+    open.forEach(function (p) { sel.appendChild(el("option", { value: p.id }, p.ticker + " · " + T("{0} 股 @ {1}（{2}）", fmtQty(p.qty), money(p.buyPrice), p.buyDate))); });
     if (prev && open.some(function (p) { return p.id === prev; })) sel.value = prev;
     var pos = open.filter(function (p) { return p.id === sel.value; })[0] || open[0];
     sel.value = pos.id;
@@ -963,28 +1316,28 @@ td.actions { white-space: nowrap; }
     var box = $("s-result"); box.textContent = "";
     if (!pos) return;
     var px = num($("s-price").value);
-    if (!(px >= 0)) { box.appendChild(el("span", { class: "status" }, "请输入卖出价。")); return; }
+    if (!(px >= 0)) { box.appendChild(el("span", { class: "status" }, T("请输入卖出价。"))); return; }
     if (!feeTyped) $("s-fee").value = sellFeeAt(pos, px).toFixed(2);
     var fee = num($("s-fee").value) || 0;
     var proceeds = px * pos.qty - fee, cost = costOf(pos), gl = proceeds - cost, days = Math.max(1, daysBetween(pos.buyDate, todayET()));
-    box.appendChild(el("span", { class: "status" }, priceTyped ? "按你输入的价格卖出，能赚" : "按当前价格卖出，能赚"));
+    box.appendChild(el("span", { class: "status" }, priceTyped ? T("按你输入的价格卖出，能赚") : T("按当前价格卖出，能赚")));
     box.appendChild(el("div", { class: "big " + cls(gl) }, signed(gl)));
     function row(a, b, c) { var r = el("div", { class: "row" }); r.appendChild(el("span", null, a)); r.appendChild(el("span", { class: "num " + (c || "") }, b)); box.appendChild(r); }
-    row("收益率", pct(gl / cost), cls(gl));
-    row("卖出可得（扣费后）", money(proceeds));
-    row("当初花费（含买入费）", money(cost));
-    row("买卖手续费合计", money((pos.fee || 0) + fee));
-    row("每股差价", signed(px - pos.buyPrice), cls(px - pos.buyPrice));
-    row("持有天数", String(days));
+    row(T("收益率"), pct(gl / cost), cls(gl));
+    row(T("卖出可得（扣费后）"), money(proceeds));
+    row(T("当初花费（含买入费）"), money(cost));
+    row(T("买卖手续费合计"), money((pos.fee || 0) + fee));
+    row(T("每股差价"), signed(px - pos.buyPrice), cls(px - pos.buyPrice));
+    row(T("持有天数"), String(days));
     var ann = Math.pow(proceeds / cost, 365 / days) - 1;
-    row("年化收益", days < 30 ? "—（不足 30 天）" : pct(ann), days < 30 ? "" : cls(ann));
+    row(T("年化收益"), days < 30 ? T("—（不足 30 天）") : pct(ann), days < 30 ? "" : cls(ann));
   }
   $("s-pos").addEventListener("change", function () { ticketPos = null; priceTyped = false; renderTicket(); });
   $("s-price").addEventListener("input", function () { priceTyped = true; calcTicket(); });
   $("s-fee").addEventListener("input", function () { feeTyped = $("s-fee").value !== ""; calcTicket(); });
   function updateBuyFeeHint() {
     var q = num($("f-qty").value), px = num($("f-price").value);
-    $("f-fee").placeholder = q > 0 && px > 0 ? "自动 " + feeFor("buy", q, px).total.toFixed(2) : "自动";
+    $("f-fee").placeholder = q > 0 && px > 0 ? T("自动 {0}", feeFor("buy", q, px).total.toFixed(2)) : T("自动");
   }
   ["f-qty", "f-price"].forEach(function (id) { $(id).addEventListener("input", updateBuyFeeHint); });
 
@@ -1010,19 +1363,19 @@ td.actions { white-space: nowrap; }
     var box = $("kchart"), info = $("kinfo");
     box.textContent = ""; info.textContent = "";
     if (!t) {
-      var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, "添加持仓后显示 K 线"));
-      e.appendChild(document.createTextNode("也可以在右上角输入任意代码（如 TSLA）直接查看。")); box.appendChild(e); return;
+      var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, T("添加持仓后显示 K 线")));
+      e.appendChild(document.createTextNode(T("也可以在右上角输入任意代码（如 TSLA）直接查看。"))); box.appendChild(e); return;
     }
     var h = state.history[t];
     var need = +view.range === 0 ? yearsAgo(FULL_YEARS) : yearsAgo(+view.range > 252 ? HIST_YEARS : 1);
     var deeper = h && h.bars && h.from > need && state.key;
     if (!h || !h.bars || deeper) {
-      if (!state.key) { box.appendChild(el("div", { class: "empty" }, "填写 API key 后显示 " + t + " 的 K 线。")); return; }
-      if (!deeper) box.appendChild(el("div", { class: "empty" }, "正在加载 " + t + " 的日 K 线…"));
-      else $("kErr").textContent = "正在加载 " + t + " 更早的历史数据…";
+      if (!state.key) { box.appendChild(el("div", { class: "empty" }, T("填写 API key 后显示 {0} 的 K 线。", t))); return; }
+      if (!deeper) box.appendChild(el("div", { class: "empty" }, T("正在加载 {0} 的日 K 线…", t)));
+      else $("kErr").textContent = T("正在加载 {0} 更早的历史数据…", t);
       if (!kLoading[t]) {
         kLoading[t] = true;
-        ensureHistory(t, +view.range === 0 ? need : yearsAgo(HIST_YEARS)).then(function () { $("kErr").textContent = ""; }).catch(function (e2) { $("kErr").textContent = t + "：" + apiError(e2); })
+        ensureHistory(t, +view.range === 0 ? need : yearsAgo(HIST_YEARS)).then(function () { $("kErr").textContent = ""; }).catch(function (e2) { $("kErr").textContent = t + ": " + apiError(e2); })
           .then(function () { kLoading[t] = false; if (state.kview.ticker === t || (!state.kview.ticker && kTickers()[0] === t)) renderKline(); });
       }
       if (!deeper) return;
@@ -1035,7 +1388,7 @@ td.actions { white-space: nowrap; }
       var pc = all[all.length - 1].c;
       all.push({ d: q.date, o: pc, h: Math.max(pc, q.price), l: Math.min(pc, q.price), c: q.price, v: 0, live: true });
     }
-    if (!all.length) { box.appendChild(el("div", { class: "empty" }, t + " 暂无日线数据。")); return; }
+    if (!all.length) { box.appendChild(el("div", { class: "empty" }, T("{0} 暂无日线数据。", t))); return; }
     function ma(n, i) { if (i < n - 1) return null; var s = 0; for (var k = i - n + 1; k <= i; k++) s += all[k].c; return s / n; }
     all.forEach(function (b, i) { b.ma5 = ma(5, i); b.ma20 = ma(20, i); b.ma60 = ma(60, i); b.prev = i ? all[i - 1].c : b.o; });
     var bars = +view.range > 0 ? all.slice(-view.range) : all;
@@ -1043,7 +1396,7 @@ td.actions { white-space: nowrap; }
   }
   function drawKline(box, info, t, bars) {
     var NS = "http://www.w3.org/2000/svg";
-    var W = Math.max(560, box.clientWidth || 800), PH = 300, VH = 64, GAP = 18, L = 8, R = 62, T = 10, B = 26, H = T + PH + GAP + VH + B;
+    var W = Math.max(560, box.clientWidth || 800), PH = 300, VH = 64, GAP = 18, L = 8, R = 62, PT = 10, B = 26, H = PT + PH + GAP + VH + B;
     var pos = state.positions.filter(function (p) { return p.ticker === t; });
     var lo = Infinity, hi = -Infinity, vmax = 0;
     bars.forEach(function (b) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); vmax = Math.max(vmax, b.v); });
@@ -1051,12 +1404,12 @@ td.actions { white-space: nowrap; }
     var pad = (hi - lo) * 0.06 || hi * 0.02 || 1; lo -= pad; hi += pad;
     var n = bars.length, step = (W - L - R) / n, cw = Math.max(1, Math.min(14, step * 0.7));
     function x(i) { return L + step * (i + 0.5); }
-    function y(v) { return T + (hi - v) / (hi - lo) * PH; }
-    var vy0 = T + PH + GAP + VH;
+    function y(v) { return PT + (hi - v) / (hi - lo) * PH; }
+    var vy0 = PT + PH + GAP + VH;
     function vy(v) { return vy0 - (vmax ? v / vmax * VH : 0); }
     var svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
-    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", t + " 日 K 线图");
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", T("{0} 日 K 线图", t));
     function mk(tag, a, parent) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; }
     // price grid + right axis
     for (var g = 0; g <= 5; g++) {
@@ -1085,16 +1438,16 @@ td.actions { white-space: nowrap; }
     pos.forEach(function (p) {
       var bi = idxOn(p.buyDate);
       if (bi >= 0) {
-        var by = Math.min(T + PH - 2, y(bars[bi].l) + 12);
+        var by = Math.min(PT + PH - 2, y(bars[bi].l) + 12);
         mk("path", { d: "M" + x(bi) + " " + (by - 6) + " l-5 8 h10 z", fill: "var(--accent)" });
       }
       if (p.status === "sold") {
         var si = idxOn(p.sellDate);
-        if (si >= 0) { var sy = Math.max(T + 2, y(bars[si].h) - 12); mk("path", { d: "M" + x(si) + " " + (sy + 6) + " l-5 -8 h10 z", fill: "var(--ink)" }); }
+        if (si >= 0) { var sy = Math.max(PT + 2, y(bars[si].h) - 12); mk("path", { d: "M" + x(si) + " " + (sy + 6) + " l-5 -8 h10 z", fill: "var(--ink)" }); }
       } else if (p.buyPrice > lo && p.buyPrice < hi) {
         var yy2 = y(p.buyPrice);
         mk("line", { x1: L, x2: W - R, y1: yy2, y2: yy2, stroke: "var(--accent)", "stroke-width": 1, "stroke-dasharray": "5 4" });
-        var tag = mk("text", { x: W - R + 6, y: yy2 + 4 }); tag.textContent = "买 " + p.buyPrice.toFixed(2); tag.setAttribute("style", "fill: var(--accent); font-weight: 600");
+        var tag = mk("text", { x: W - R + 6, y: yy2 + 4 }); tag.textContent = T("买 {0}", p.buyPrice.toFixed(2)); tag.setAttribute("style", "fill: var(--accent); font-weight: 600");
       }
     });
     // date labels
@@ -1106,17 +1459,17 @@ td.actions { white-space: nowrap; }
     mk("text", { x: x(n - 1), y: H - 8, "text-anchor": "end" }).textContent = bars[n - 1].d.slice(2);
     // crosshair
     var cross = mk("g", { opacity: 0 });
-    var vl = mk("line", { y1: T, y2: vy0, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }, cross);
-    var overlay = mk("rect", { x: L, y: T, width: W - L - R, height: vy0 - T, fill: "transparent" });
+    var vl = mk("line", { y1: PT, y2: vy0, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }, cross);
+    var overlay = mk("rect", { x: L, y: PT, width: W - L - R, height: vy0 - PT, fill: "transparent" });
     function showInfo(i) {
       var b = bars[i]; info.textContent = "";
-      function item(label, val, c) { var s = el("span"); s.appendChild(document.createTextNode(label + " ")); var bb = el("b", c ? { class: c } : null, val); s.appendChild(bb); info.appendChild(s); }
+      function item(label, val, c) { var s = el("span"); s.appendChild(document.createTextNode(T(label) + " ")); var bb = el("b", c ? { class: c } : null, val); s.appendChild(bb); info.appendChild(s); }
       info.appendChild(el("span", { class: "t" }, t));
-      info.appendChild(el("span", null, b.d + (b.live ? " 盘中" : "")));
+      info.appendChild(el("span", null, b.d + (b.live ? " " + T("盘中") : "")));
       var chg = b.c - b.prev, cc = cls(chg);
-      item("开", b.o.toFixed(2)); item("高", b.h.toFixed(2)); item("低", b.l.toFixed(2)); item("收", b.c.toFixed(2), cc);
-      item("涨跌", (chg >= 0 ? "+" : "") + chg.toFixed(2) + " (" + pct(chg / b.prev) + ")", cc);
-      if (b.v) item("量", b.v >= 1e6 ? (b.v / 1e6).toFixed(1) + "M" : b.v.toLocaleString("en-US"));
+      item(T("开"), b.o.toFixed(2)); item(T("高"), b.h.toFixed(2)); item(T("低"), b.l.toFixed(2)); item(T("收"), b.c.toFixed(2), cc);
+      item(T("涨跌"), (chg >= 0 ? "+" : "") + chg.toFixed(2) + " (" + pct(chg / b.prev) + ")", cc);
+      if (b.v) item(T("量"), b.v >= 1e6 ? (b.v / 1e6).toFixed(1) + "M" : b.v.toLocaleString("en-US"));
       if (b.ma5 != null) item("MA5", b.ma5.toFixed(2));
       if (b.ma20 != null) item("MA20", b.ma20.toFixed(2));
     }
@@ -1149,12 +1502,12 @@ td.actions { white-space: nowrap; }
     var to = todayET(), from = new Date(Date.parse(to + "T00:00:00Z") - 7 * 86400000).toISOString().slice(0, 10);
     fetch("https://finnhub.io/api/v1/company-news?symbol=" + encodeURIComponent(t) + "&from=" + from + "&to=" + to + "&token=" + encodeURIComponent(state.newsKey))
       .then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("Finnhub key 无效或无权限");
-        if (r.status === 429) throw new Error("Finnhub 请求太频繁，请稍后再刷新");
+        if (r.status === 401 || r.status === 403) throw new Error(T("Finnhub key 无效或无权限"));
+        if (r.status === 429) throw new Error(T("Finnhub 请求太频繁，请稍后再刷新"));
         return r.json();
       })
       .then(function (list) {
-        if (!Array.isArray(list)) throw new Error((list && list.error) || "新闻接口返回异常");
+        if (!Array.isArray(list)) throw new Error((list && list.error) || T("新闻接口返回异常"));
         var seen = {};
         newsCache[t] = { at: Date.now(), items: list.filter(function (n) { var k = n.headline; if (!k || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 30).map(function (n) {
           return { t: t, headline: String(n.headline || ""), summary: String(n.summary || ""), source: String(n.source || ""), url: String(n.url || ""), image: String(n.image || ""), time: (+n.datetime || 0) * 1000 };
@@ -1164,18 +1517,140 @@ td.actions { white-space: nowrap; }
       .catch(function (e) { newsErr = e.message || String(e); })
       .then(function () { newsLoading[t] = false; renderNews(); });
   }
+  // ---------- fundamentals (Finnhub profile2 + metric=all, cached for a day) ----------
+  var FUND_TTL = 24 * 3600000, fundCache = load("hb.fund", {}), fundLoading = {}, fundErr = {};
+  var FUND_KEYS = ["52WeekHigh", "52WeekLow", "52WeekHighDate", "52WeekLowDate", "beta", "peTTM", "peBasicExclExtraTTM", "peExclExtraTTM", "epsTTM", "epsBasicExclExtraItemsTTM", "epsInclExtraItemsTTM", "pbQuarterly", "pbAnnual", "psTTM", "psAnnual", "grossMarginTTM", "operatingMarginTTM", "netProfitMarginTTM", "roeTTM", "roaTTM", "revenueGrowthTTMYoy", "epsGrowthTTMYoy", "revenueGrowth5Y", "epsGrowth5Y", "dividendYieldIndicatedAnnual", "currentDividendYieldTTM", "dividendPerShareAnnual", "dividendPerShareTTM", "currentRatioQuarterly", "quickRatioQuarterly", "totalDebt/totalEquityQuarterly", "10DayAverageTradingVolume", "revenuePerShareTTM", "marketCapitalization"];
+  function fundTickers() { var s = {}, out = []; state.positions.forEach(function (p) { if (p.status !== "sold" && !s[p.ticker]) { s[p.ticker] = 1; out.push(p.ticker); } }); var t = selTicker(); if (t && !s[t]) out.push(t); return out; }
+  function fetchFund(t, force) {
+    var c = fundCache[t];
+    if (!state.newsKey || fundLoading[t] || (!force && c && Date.now() - c.at < FUND_TTL)) return;
+    fundLoading[t] = true; fundErr[t] = "";
+    function get(path) {
+      return fetch("https://finnhub.io/api/v1" + path + "&token=" + encodeURIComponent(state.newsKey)).then(function (r) {
+        if (r.status === 401 || r.status === 403) throw new Error(T("Finnhub key 无效或无权限"));
+        if (r.status === 429) throw new Error(T("Finnhub 请求太频繁，请稍后再刷新"));
+        return r.json();
+      });
+    }
+    var q = "?symbol=" + encodeURIComponent(t);
+    Promise.all([get("/stock/profile2" + q), get("/stock/metric" + q + "&metric=all")])
+      .then(function (r) {
+        var p = r[0] || {}, m = (r[1] && r[1].metric) || {}, keep = {};
+        FUND_KEYS.forEach(function (k) { if (m[k] != null) keep[k] = m[k]; });
+        var eps = ((r[1] && r[1].series && r[1].series.annual && r[1].series.annual.eps) || []).slice(0, 8).map(function (x) { return { d: String(x.period || ""), v: num(x.v) }; }).filter(function (x) { return isFinite(x.v); });
+        if (!p.name && !Object.keys(keep).length) throw new Error(T("Finnhub 没有 {0} 的基本面数据", t));
+        fundCache[t] = { at: Date.now(), p: { name: p.name, exchange: p.exchange, industry: p.finnhubIndustry, country: p.country, ipo: p.ipo, logo: p.logo, web: p.weburl, cap: num(p.marketCapitalization), shares: num(p.shareOutstanding), currency: p.currency }, m: keep, eps: eps };
+        save("hb.fund", fundCache);
+      })
+      .catch(function (e) { fundErr[t] = e.message || String(e); })
+      .then(function () { fundLoading[t] = false; renderFund(); });
+  }
+  // Values in millions -> "$3.52T" / "3.52 万亿".
+  function fmtMillions(v) {
+    if (!isFinite(v) || v <= 0) return "—";
+    var x = v * 1e6;
+    if (LANG !== "en") { if (x >= 1e12) return "$" + (x / 1e12).toFixed(2) + " 万亿"; if (x >= 1e8) return "$" + (x / 1e8).toFixed(1) + " 亿"; return "$" + (x / 1e4).toFixed(0) + " 万"; }
+    if (x >= 1e12) return "$" + (x / 1e12).toFixed(2) + "T"; if (x >= 1e9) return "$" + (x / 1e9).toFixed(1) + "B"; return "$" + (x / 1e6).toFixed(1) + "M";
+  }
+  function pxNow(t) {
+    var q = state.quotes[t], c = closeOnOrBefore(t, todayET());
+    if (q && (!c || q.date >= c.date)) return q.price;
+    return c ? c.price : NaN;
+  }
+  function renderFund() {
+    var chips = $("fundChips"), body = $("fundBody"), tick = fundTickers(), t = selTicker();
+    if (!chips) return;
+    chips.textContent = ""; body.textContent = "";
+    tick.forEach(function (x) {
+      var b = el("button", { type: "button", class: "chip", "aria-pressed": String(x === t) }, x);
+      b.addEventListener("click", function () { state.kview.ticker = x; save(LS.kview, state.kview); renderFund(); });
+      chips.appendChild(b);
+    });
+    function empty(strong, text) { var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, strong)); if (text) e.appendChild(document.createTextNode(text)); body.appendChild(e); }
+    var st = $("fundStatus"); st.className = "status"; st.textContent = T("来源 Finnhub · 每天更新一次");
+    if (!state.newsKey) { empty(T("填写 Finnhub key 后显示基本面"), T("基本面和新闻共用同一个 Finnhub key，在 finnhub.io 免费注册后填到“设置”里。")); return; }
+    if (!t) { empty(T("添加持仓后显示公司基本面"), T("也可以在 K 线图里查看任意代码，这里会显示它的基本面。")); return; }
+    fetchFund(t, false);
+    var c = fundCache[t];
+    if (fundErr[t]) { st.className = "err"; st.textContent = fundErr[t]; }
+    else if (fundLoading[t]) st.textContent = T("正在加载 {0} 的基本面…", t);
+    else if (c) st.textContent = T("来源 Finnhub · 更新于 {0}", relTime(c.at));
+    if (!c) { if (fundLoading[t]) empty(T("正在加载 {0} 的基本面…", t)); else if (!fundErr[t]) empty(T("暂无数据")); return; }
+    var p = c.p, m = c.m, px = pxNow(t);
+    function pick() { for (var i = 0; i < arguments.length; i++) { var v = num(m[arguments[i]]); if (isFinite(v)) return v; } return NaN; }
+    function x2(v) { return isFinite(v) ? v.toFixed(2) : "—"; }
+    function pc(v) { return isFinite(v) ? v.toFixed(2) + "%" : "—"; }
+    function spc(v) { return isFinite(v) ? (v > 0 ? "+" : "") + v.toFixed(2) + "%" : "—"; }
+    function dol(v) { return isFinite(v) ? money(v) : "—"; }
+    // header
+    var head = el("div", { class: "fund-head" });
+    if (/^https:\/\//.test(p.logo || "")) { var img = el("img", { class: "fund-logo", src: p.logo, alt: "", referrerpolicy: "no-referrer" }); img.addEventListener("error", function () { img.replaceWith(el("div", { class: "fund-logo ph" }, t.slice(0, 2))); }); head.appendChild(img); }
+    else head.appendChild(el("div", { class: "fund-logo ph" }, t.slice(0, 2)));
+    var id = el("div", { class: "fund-id" }); id.appendChild(el("h3", null, p.name || t));
+    var meta = el("div", { class: "meta" });
+    [t, p.exchange, p.industry, p.country, p.ipo ? T("上市 {0}", p.ipo) : ""].forEach(function (x) { if (x) meta.appendChild(el("span", null, x)); });
+    if (/^https?:\/\//.test(p.web || "")) meta.appendChild(el("a", { href: p.web, target: "_blank", rel: "noopener noreferrer" }, T("官网 ↗")));
+    id.appendChild(meta); head.appendChild(id);
+    var pxb = el("div", { class: "fund-px" }); pxb.appendChild(el("div", { class: "big" }, isFinite(px) ? money(px) : "—")); pxb.appendChild(el("span", { class: "status" }, T("市值 {0}", fmtMillions(isFinite(p.cap) ? p.cap : pick("marketCapitalization"))))); head.appendChild(pxb);
+    body.appendChild(head);
+    // 52-week range
+    var hi = pick("52WeekHigh"), lo = pick("52WeekLow");
+    if (isFinite(hi) && isFinite(lo) && hi > lo) {
+      var r = el("div", { class: "range52" });
+      var lab = el("div", { class: "ends" }); lab.appendChild(el("span", null, T("52 周区间"))); if (isFinite(px)) lab.appendChild(el("span", null, T("距高点 {0}", spc((px / hi - 1) * 100)))); r.appendChild(lab);
+      var bar = el("div", { class: "bar" }); if (isFinite(px)) { var mk = el("span", { class: "mark", title: money(px) }); mk.style.left = Math.max(0, Math.min(100, (px - lo) / (hi - lo) * 100)) + "%"; bar.appendChild(mk); } r.appendChild(bar);
+      var ends = el("div", { class: "ends" }); ends.appendChild(el("span", null, T("低 {0}", money(lo)))); ends.appendChild(el("span", null, T("高 {0}", money(hi)))); r.appendChild(ends);
+      body.appendChild(r);
+    }
+    // metric groups
+    var shares = isFinite(p.shares) ? p.shares : NaN, rps = pick("revenuePerShareTTM");
+    var groups = [
+      ["估值", "$", "var(--sky)", [["市盈率 P/E (TTM)", x2(pick("peTTM", "peBasicExclExtraTTM", "peExclExtraTTM"))], ["每股收益 EPS (TTM)", dol(pick("epsTTM", "epsBasicExclExtraItemsTTM", "epsInclExtraItemsTTM"))], ["市净率 P/B", x2(pick("pbQuarterly", "pbAnnual"))], ["市销率 P/S", x2(pick("psTTM", "psAnnual"))], ["营收 (TTM, 估算)", fmtMillions(rps * shares)]]],
+      ["盈利能力", "%", "var(--mint)", [["毛利率", pc(pick("grossMarginTTM"))], ["营业利润率", pc(pick("operatingMarginTTM"))], ["净利率", pc(pick("netProfitMarginTTM"))], ["ROE 净资产收益率", pc(pick("roeTTM"))], ["ROA 总资产收益率", pc(pick("roaTTM"))]]],
+      ["增长", "↗", "var(--lemon)", [["营收同比 (TTM)", spc(pick("revenueGrowthTTMYoy"))], ["EPS 同比 (TTM)", spc(pick("epsGrowthTTMYoy"))], ["营收 5 年年化", spc(pick("revenueGrowth5Y"))], ["EPS 5 年年化", spc(pick("epsGrowth5Y"))]]],
+      ["分红与风险", "β", "var(--peach)", [["股息率", pc(pick("dividendYieldIndicatedAnnual", "currentDividendYieldTTM"))], ["每股年股息", dol(pick("dividendPerShareAnnual", "dividendPerShareTTM"))], ["Beta 波动系数", x2(pick("beta"))], ["10 日平均成交量", (function (v) { return isFinite(v) ? v.toFixed(2) + "M" : "—"; })(pick("10DayAverageTradingVolume"))]]],
+      ["财务健康", "✚", "var(--lav)", [["流动比率", x2(pick("currentRatioQuarterly"))], ["速动比率", x2(pick("quickRatioQuarterly"))], ["负债 / 权益", x2(pick("totalDebt/totalEquityQuarterly"))], ["总股本", isFinite(shares) ? (LANG === "en" ? (shares / 1000).toFixed(2) + "B" : (shares / 100).toFixed(2) + " 亿股") : "—"]]]
+    ];
+    var gw = el("div", { class: "fund-groups" });
+    groups.forEach(function (g) {
+      var box = el("section", { class: "fund-group" }), h = el("h4"), ic = el("span", { class: "ic", "aria-hidden": "true" }, g[1]);
+      ic.style.background = g[2]; ic.style.color = g[2].replace(")", "-ink)"); h.appendChild(ic); h.appendChild(document.createTextNode(T(g[0]))); box.appendChild(h);
+      var dl = el("dl"); g[3].forEach(function (row) { dl.appendChild(el("dt", null, T(row[0]))); dl.appendChild(el("dd", null, row[1])); }); box.appendChild(dl);
+      gw.appendChild(box);
+    });
+    body.appendChild(gw);
+    // annual EPS bars
+    var eps = (c.eps || []).slice().reverse();
+    if (eps.length >= 2) {
+      var wrap = el("section", { class: "fund-group fund-eps" }), h4 = el("h4", null, T("年度每股收益 (EPS)")); wrap.appendChild(h4);
+      var NS = "http://www.w3.org/2000/svg", W = Math.max(280, (body.clientWidth || 640) - 34), H = 170, top = 18, bot = 26, svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", T("年度每股收益 (EPS)"));
+      var mx = Math.max.apply(null, eps.map(function (e) { return Math.abs(e.v); })) || 1, hasNeg = eps.some(function (e) { return e.v < 0; });
+      var zero = hasNeg ? top + (H - top - bot) / 2 : H - bot, scale = (hasNeg ? (H - top - bot) / 2 : H - top - bot) / mx, slot = W / eps.length;
+      function mk(tag, at) { var n = document.createElementNS(NS, tag); for (var k in at) n.setAttribute(k, at[k]); svg.appendChild(n); return n; }
+      mk("line", { x1: 0, x2: W, y1: zero, y2: zero, style: "stroke: var(--line)" });
+      eps.forEach(function (e, i) {
+        var hgt = Math.abs(e.v) * scale, x = i * slot + slot * 0.22, w = slot * 0.56, y = e.v >= 0 ? zero - hgt : zero;
+        mk("rect", { x: x, y: y, width: w, height: Math.max(1, hgt), rx: 6, style: "fill: " + (e.v >= 0 ? "var(--accent)" : "var(--loss)") + "; opacity: " + (i === eps.length - 1 ? 1 : 0.55) });
+        var v = mk("text", { x: x + w / 2, y: e.v >= 0 ? y - 5 : y + hgt + 13, "text-anchor": "middle", style: "fill: var(--ink); font-size: 12px; font-family: var(--font-num)" }); v.textContent = e.v.toFixed(2);
+        var d = mk("text", { x: x + w / 2, y: H - 6, "text-anchor": "middle", style: "fill: var(--muted); font-size: 12px; font-family: var(--font-num)" }); d.textContent = e.d.slice(0, 4);
+      });
+      wrap.appendChild(svg); body.appendChild(wrap);
+    }
+    body.appendChild(el("p", { class: "fund-desc" }, T("数据来自 Finnhub 免费接口，TTM 表示最近 12 个月。仅供参考，不构成投资建议。")));
+  }
   function relTime(ms) {
     var d = (Date.now() - ms) / 60000;
-    if (d < 60) return Math.max(1, Math.round(d)) + " 分钟前";
-    if (d < 1440) return Math.round(d / 60) + " 小时前";
-    return new Date(ms).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" }) + " " + new Date(ms).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+    if (d < 60) return T("{0} 分钟前", Math.max(1, Math.round(d)));
+    if (d < 1440) return T("{0} 小时前", Math.round(d / 60));
+    return new Date(ms).toLocaleDateString(LOC(), { month: "numeric", day: "numeric" }) + " " + new Date(ms).toLocaleTimeString(LOC(), { hour: "2-digit", minute: "2-digit" });
   }
   function renderNews() {
     var list = $("newsList"), chips = $("newsChips"), tick = newsTickers();
     var view = state.newsView === "*" || tick.indexOf(state.newsView) >= 0 ? state.newsView : "*";
     chips.textContent = "";
     if (tick.length > 1) {
-      var all = el("button", { type: "button", class: "chip", "aria-pressed": String(view === "*") }, "全部持仓");
+      var all = el("button", { type: "button", class: "chip", "aria-pressed": String(view === "*") }, T("全部持仓"));
       all.addEventListener("click", function () { state.newsView = "*"; save("hb.newsview", "*"); renderNews(); });
       chips.appendChild(all);
     }
@@ -1187,17 +1662,17 @@ td.actions { white-space: nowrap; }
     list.textContent = "";
     renderNewsMini();
     function empty(strong, text) { var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, strong)); if (text) e.appendChild(document.createTextNode(text)); list.appendChild(e); }
-    if (!state.newsKey) { empty("填写 Finnhub key 后显示新闻", "在 finnhub.io 免费注册，把 API key 填到“设置”里的“Finnhub API key”。"); return; }
-    if (!tick.length) { empty("添加持仓后显示相关公司新闻", "也可以在 K 线图里查看任意代码，这里会一起显示它的新闻。"); return; }
+    if (!state.newsKey) { empty(T("填写 Finnhub key 后显示新闻"), T("在 finnhub.io 免费注册，把 API key 填到“设置”里的“Finnhub API key”。")); return; }
+    if (!tick.length) { empty(T("添加持仓后显示相关公司新闻"), T("也可以在 K 线图里查看任意代码，这里会一起显示它的新闻。")); return; }
     var want = view === "*" ? tick : [view];
     want.forEach(function (t) { fetchNews(t, false); });
     var items = [], loading = false;
     want.forEach(function (t) { if (newsCache[t]) items = items.concat(newsCache[t].items); if (newsLoading[t]) loading = true; });
     items.sort(function (a, b) { return b.time - a.time; });
     items = items.slice(0, view === "*" ? 30 : 20);
-    $("newsStatus").textContent = newsErr ? newsErr : (loading ? "正在加载新闻…" : "最近 7 天 · 来源 Finnhub");
+    $("newsStatus").textContent = newsErr ? newsErr : (loading ? T("正在加载新闻…") : T("最近 7 天 · 来源 Finnhub"));
     $("newsStatus").className = newsErr ? "err" : "status";
-    if (!items.length) { if (!loading) empty("最近 7 天没有新闻", "Finnhub 免费版主要覆盖北美上市公司。"); else empty("正在加载新闻…"); return; }
+    if (!items.length) { if (!loading) empty(T("最近 7 天没有新闻"), T("Finnhub 免费版主要覆盖北美上市公司。")); else empty(T("正在加载新闻…")); return; }
     items.forEach(function (n) { list.appendChild(newsItem(n, want.length > 1)); });
   }
   function newsItem(n, showTag) {
@@ -1215,13 +1690,13 @@ td.actions { white-space: nowrap; }
   function renderNewsMini() {
     var box = $("newsMini"), tick = newsTickers(); box.textContent = "";
     function empty(t) { box.appendChild(el("div", { class: "empty" }, t)); }
-    if (!state.newsKey) { empty("在左侧设置里填写 Finnhub key 后显示新闻。"); return; }
-    if (!tick.length) { empty("添加持仓后显示相关新闻。"); return; }
+    if (!state.newsKey) { empty(T("在左侧设置里填写 Finnhub key 后显示新闻。")); return; }
+    if (!tick.length) { empty(T("添加持仓后显示相关新闻。")); return; }
     tick.forEach(function (t) { fetchNews(t, false); });
     var items = [];
     tick.forEach(function (t) { if (newsCache[t]) items = items.concat(newsCache[t].items); });
     items.sort(function (a, b) { return b.time - a.time; });
-    if (!items.length) { empty("正在加载或最近 7 天没有新闻。"); return; }
+    if (!items.length) { empty(T("正在加载或最近 7 天没有新闻。")); return; }
     items.slice(0, 5).forEach(function (n) { box.appendChild(newsItem(n, true)); });
   }
   $("newsRefresh").addEventListener("click", function () {
@@ -1234,10 +1709,10 @@ td.actions { white-space: nowrap; }
     box.textContent = ""; tbox.textContent = "";
     if (!dates.length) {
       var e = el("div", { class: "empty" });
-      e.appendChild(el("strong", null, "添加持仓后，这里会出现每日盈亏曲线"));
-      e.appendChild(document.createTextNode("买入日期选在过去，会自动补算从那天起每个交易日的盈亏。"));
+      e.appendChild(el("strong", null, T("添加持仓后，这里会出现每日盈亏曲线")));
+      e.appendChild(document.createTextNode(T("买入日期选在过去，会自动补算从那天起每个交易日的盈亏。")));
       box.appendChild(e); $("heroSpark").textContent = ""; $("recStats").textContent = "";
-      var e2 = el("div", { class: "empty" }, "还没有盈亏记录。"); tbox.appendChild(e2); return;
+      var e2 = el("div", { class: "empty" }, T("还没有盈亏记录。")); tbox.appendChild(e2); return;
     }
     var pts = dates.map(function (d) { var r = totalOn(d); return { d: d, v: r.total, value: r.value }; });
     pts.forEach(function (p, i) { p.chg = i ? p.v - pts[i - 1].v : 0; });
@@ -1245,12 +1720,12 @@ td.actions { white-space: nowrap; }
     drawSpark($("heroSpark"), pts.slice(-90).map(function (p) { return p.v; }), true);
     renderRecStats(pts);
     var t = el("table"), hr = el("tr");
-    ["日期", "持仓市值", "累计盈亏", "当日变化"].forEach(function (h) { hr.appendChild(el("th", null, h)); });
+    [T("日期"), T("持仓市值"), T("累计盈亏"), T("当日变化")].forEach(function (h) { hr.appendChild(el("th", null, h)); });
     var th = el("thead"); th.appendChild(hr); t.appendChild(th);
     var tb = el("tbody");
     pts.slice().reverse().forEach(function (p) {
       var tr = el("tr");
-      tr.appendChild(el("td", null, p.d + (p.d === todayET() && marketOpen() ? "（盘中）" : "")));
+      tr.appendChild(el("td", null, p.d + (p.d === todayET() && marketOpen() ? " (" + T("盘中") + ")" : "")));
       tr.appendChild(el("td", null, money(p.value)));
       tr.appendChild(el("td", { class: cls(p.v) }, signed(p.v)));
       tr.appendChild(el("td", { class: cls(p.chg) }, signed(p.chg)));
@@ -1280,25 +1755,25 @@ td.actions { white-space: nowrap; }
     var days = pts.slice(1), ups = days.filter(function (p) { return p.chg > 0.0049; }).length;
     var best = days.reduce(function (m, p) { return !m || p.chg > m.chg ? p : m; }, null), worst = days.reduce(function (m, p) { return !m || p.chg < m.chg ? p : m; }, null);
     function card(label, value, note, c) { var a = el("article", { class: "card stat" }); a.appendChild(el("span", { class: "label" }, label)); a.appendChild(el("span", { class: "value " + (c || "") }, value)); a.appendChild(el("span", { class: "note" }, note)); box.appendChild(a); }
-    card("记录天数", String(pts.length), pts[0].d + " 起");
-    card("上涨天数", days.length ? Math.round(ups / days.length * 100) + "%" : "—", ups + " / " + days.length + " 天");
-    card("最好的一天", best ? signed(best.chg) : "—", best ? best.d : "", best ? cls(best.chg) : "");
-    card("最差的一天", worst ? signed(worst.chg) : "—", worst ? worst.d : "", worst ? cls(worst.chg) : "");
+    card(T("记录天数"), String(pts.length), T("{0} 起", pts[0].d));
+    card(T("上涨天数"), days.length ? Math.round(ups / days.length * 100) + "%" : "—", T("{0} / {1} 天", ups, days.length));
+    card(T("最好的一天"), best ? signed(best.chg) : "—", best ? best.d : "", best ? cls(best.chg) : "");
+    card(T("最差的一天"), worst ? signed(worst.chg) : "—", worst ? worst.d : "", worst ? cls(worst.chg) : "");
   }
 
   function drawChart(box, pts) {
     var NS = "http://www.w3.org/2000/svg";
-    var W = Math.max(320, box.clientWidth || 800), H = 240, L = 56, R = 12, T = 12, B = 30;
+    var W = Math.max(320, box.clientWidth || 800), H = 240, L = 56, R = 12, PT = 12, B = 30;
     var vals = pts.map(function (p) { return p.v; });
     var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals));
     if (hi - lo < 1) { hi += 1; lo -= 1; }
     var pad = (hi - lo) * 0.1; hi += pad; lo -= pad;
     var n = pts.length;
     function x(i) { return n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1); }
-    function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
+    function y(v) { return PT + (hi - v) / (hi - lo) * (H - PT - B); }
     var svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
-    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "每日累计盈亏");
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", T("每日累计盈亏"));
     function mk(tag, a) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; }
     for (var g = 0; g <= 4; g++) {
       var v = lo + (hi - lo) * g / 4, yy = y(v);
@@ -1324,9 +1799,9 @@ td.actions { white-space: nowrap; }
       if ((i % step && i !== n - 1) || (i !== n - 1 && n - 1 - i < step)) return;
       mk("text", { x: x(i), y: H - 12, "text-anchor": n === 1 ? "middle" : (i === 0 ? "start" : (i === n - 1 ? "end" : "middle")) }).textContent = n > 260 ? p.d.slice(0, 7) : p.d.slice(5);
     });
-    var vline = mk("line", { y1: T, y2: H - B, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0 });
+    var vline = mk("line", { y1: PT, y2: H - B, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0 });
     var dotH = mk("circle", { r: 4.5, fill: "var(--surface)", stroke: "var(--accent)", "stroke-width": 2, opacity: 0 });
-    var overlay = mk("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" });
+    var overlay = mk("rect", { x: L, y: PT, width: W - L - R, height: H - PT - B, fill: "transparent" });
     var tip = el("div", { class: "tip" });
     function hover(ev) {
       var r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
@@ -1336,9 +1811,9 @@ td.actions { white-space: nowrap; }
       dotH.setAttribute("cx", px); dotH.setAttribute("cy", py); dotH.setAttribute("opacity", 1);
       tip.textContent = "";
       tip.appendChild(el("b", null, p.d));
-      var a = el("div", null, "累计 "); a.appendChild(el("span", { class: cls(p.v) }, signed(p.v))); tip.appendChild(a);
-      var b2 = el("div", null, "当日 "); b2.appendChild(el("span", { class: cls(p.chg) }, signed(p.chg))); tip.appendChild(b2);
-      tip.appendChild(el("div", null, "市值 " + money(p.value)));
+      var a = el("div", null, T("累计") + " "); a.appendChild(el("span", { class: cls(p.v) }, signed(p.v))); tip.appendChild(a);
+      var b2 = el("div", null, T("当日") + " "); b2.appendChild(el("span", { class: cls(p.chg) }, signed(p.chg))); tip.appendChild(b2);
+      tip.appendChild(el("div", null, T("市值") + " " + money(p.value)));
       tip.style.left = Math.max(70, Math.min(r.width - 70, px * r.width / W)) + "px"; tip.style.top = (py * r.height / H) + "px";
       tip.classList.add("on");
     }
@@ -1355,22 +1830,22 @@ td.actions { white-space: nowrap; }
   function lookupBuyPrice() {
     var t = cleanTicker($("f-ticker").value), d = $("f-date").value, err = $("addErr");
     err.textContent = "";
-    if (!t || !d) { err.textContent = "先填股票代码和买入日期。"; return Promise.reject(); }
-    var btn = $("f-auto"); btn.disabled = true; btn.textContent = "…";
+    if (!t || !d) { err.textContent = T("先填股票代码和买入日期。"); return Promise.reject(); }
+    var btn = $("f-auto"); btn.disabled = true; btn.textContent = T("…");
     var p;
     if (d === todayET() && marketOpen()) {
-      p = api("/price", { symbol: t }, 1).then(function (j) { var v = num(j.price); if (!(v > 0)) throw new Error("没有拿到 " + t + " 的价格"); state.quotes[t] = { price: v, at: Date.now(), date: todayET() }; return v; });
+      p = api("/price", { symbol: t }, 1).then(function (j) { var v = num(j.price); if (!(v > 0)) throw new Error(T("没有拿到 {0} 的价格", t)); state.quotes[t] = { price: v, at: Date.now(), date: todayET() }; return v; });
     } else {
       p = ensureHistory(t, d).then(function () {
         var c = closeOnOrBefore(t, d);
-        if (!c) throw new Error(t + " 在 " + d + " 及之前没有收盘价，可能代码有误或当天之前未上市");
-        if (c.date !== d) err.textContent = d + " 不是交易日，已用 " + c.date + " 的收盘价。";
+        if (!c) throw new Error(T("{0} 在 {1} 及之前没有收盘价，可能代码有误或当天之前未上市", t, d));
+        if (c.date !== d) err.textContent = T("{0} 不是交易日，已用 {1} 的收盘价。", d, c.date);
         return c.price;
       });
     }
     return p.then(function (v) { $("f-price").value = round4(v); return v; })
       .catch(function (e) { if (e) err.textContent = apiError(e); throw e; })
-      .finally(function () { btn.disabled = false; btn.textContent = "取价"; });
+      .finally(function () { btn.disabled = false; btn.textContent = T("取价"); });
   }
   $("f-auto").addEventListener("click", function () { lookupBuyPrice().catch(function () {}); });
 
@@ -1378,15 +1853,15 @@ td.actions { white-space: nowrap; }
     ev.preventDefault();
     var err = $("addErr");
     var t = cleanTicker($("f-ticker").value), d = $("f-date").value, px = num($("f-price").value), q = num($("f-qty").value), feeTyped = $("f-fee").value !== "", fee = num($("f-fee").value) || 0;
-    if (!t) { err.textContent = "请填写股票代码，例如 AAPL。"; return; }
-    if (!d || d > todayET()) { err.textContent = "买入日期不能晚于今天（美东时间）。"; return; }
-    if (!(q > 0)) { err.textContent = "股数必须大于 0。"; return; }
+    if (!t) { err.textContent = T("请填写股票代码，例如 AAPL。"); return; }
+    if (!d || d > todayET()) { err.textContent = T("买入日期不能晚于今天（美东时间）。"); return; }
+    if (!(q > 0)) { err.textContent = T("股数必须大于 0。"); return; }
     var go = function (price) {
       if (!feeTyped) fee = feeFor("buy", q, price).total;
       state.positions.push({ id: uid(), ticker: t, buyDate: d, buyPrice: price, qty: q, fee: fee, status: "open" });
       persist();
       $("f-ticker").value = ""; $("f-price").value = ""; $("f-qty").value = ""; $("f-fee").value = ""; updateBuyFeeHint();
-      closeAdd(); toast("已添加 " + t + "：" + fmtQty(q) + " 股 @ " + money(price));
+      closeAdd(); toast(T("已添加 {0}：{1} 股 @ {2}", t, fmtQty(q), money(price)));
       state.kview.ticker = t; save(LS.kview, state.kview);
       render(); refreshAll();
     };
@@ -1399,27 +1874,27 @@ td.actions { white-space: nowrap; }
     var pos = state.positions.filter(function (p) { return p.id === $("s-pos").value; })[0];
     var px = num($("s-price").value), fee = num($("s-fee").value) || 0;
     if (!pos) return;
-    if (!(px > 0)) { err.textContent = "卖出价必须大于 0。"; return; }
+    if (!(px > 0)) { err.textContent = T("卖出价必须大于 0。"); return; }
     var b = $("s-sell");
     if (!b.classList.contains("armed")) {
-      b.classList.add("armed"); b.textContent = "确认：以 " + money(px) + " 卖出 " + pos.ticker;
-      setTimeout(function () { b.classList.remove("armed"); b.textContent = "记录这笔卖出"; }, 5000);
+      b.classList.add("armed"); b.textContent = T("确认：以 {0} 卖出 {1}", money(px), pos.ticker);
+      setTimeout(function () { b.classList.remove("armed"); b.textContent = T("记录这笔卖出"); }, 5000);
       return;
     }
-    b.classList.remove("armed"); b.textContent = "记录这笔卖出";
+    b.classList.remove("armed"); b.textContent = T("记录这笔卖出");
     pos.status = "sold"; pos.sellDate = todayET(); pos.sellPrice = px; pos.sellFee = fee;
     persist(); ticketPos = null; priceTyped = false; feeTyped = false; render();
-    toast("已记录卖出 " + pos.ticker + "，盈亏 " + signed(realizedOf(pos)));
+    toast(T("已记录卖出 {0}，盈亏 {1}", pos.ticker, signed(realizedOf(pos))));
   });
 
   function armDelete(btn, p) {
     if (!btn.classList.contains("armed")) {
-      btn.classList.add("armed"); btn.textContent = "确认删除";
-      setTimeout(function () { btn.classList.remove("armed"); btn.textContent = "删除"; }, 4000);
+      btn.classList.add("armed"); btn.textContent = T("确认删除");
+      setTimeout(function () { btn.classList.remove("armed"); btn.textContent = T("删除"); }, 4000);
       return;
     }
     state.positions = state.positions.filter(function (x) { return x.id !== p.id; });
-    persist(); render(); toast("已删除 " + p.ticker + " 的这笔持仓");
+    persist(); render(); toast(T("已删除 {0} 的这笔持仓", p.ticker));
   }
 
   // settings
@@ -1456,25 +1931,26 @@ td.actions { white-space: nowrap; }
     ev.preventDefault();
     var msg = $("keyMsg");
     var nk = $("k-news").value.trim();
-    if (nk !== state.newsKey) { state.newsKey = nk; save("hb.newskey", nk); newsCache = {}; newsErr = ""; renderNews(); }
+    if (nk !== state.newsKey) { state.newsKey = nk; save("hb.newskey", nk); newsCache = {}; newsErr = ""; fundErr = {}; renderNews(); renderFund(); }
     state.key = $("k-key").value.trim(); state.auto = +$("k-auto").value;
     save(LS.key, state.key); save(LS.auto, state.auto); schedule();
-    if (!state.key) { msg.className = "err"; msg.textContent = "请填写 key。"; setLive("off"); return; }
-    msg.className = "status"; msg.textContent = "测试中…";
+    if (!state.key) { msg.className = "err"; msg.textContent = T("请填写 key。"); setLive("off"); return; }
+    msg.className = "status"; msg.textContent = T("测试中…");
     api("/price", { symbol: "AAPL" }, 1).then(function (j) {
-      msg.className = "ok"; msg.textContent = "连接成功，AAPL 当前价 " + money(num(j.price)) + "。";
-      toast("行情连接成功"); if (narrow.matches) setTimeout(function () { setSide(false, false); }, 800);
+      msg.className = "ok"; msg.textContent = T("连接成功，AAPL 当前价 {0}。", money(num(j.price)));
+      toast(T("行情连接成功")); if (narrow.matches) setTimeout(function () { setSide(false, false); }, 800);
       refreshAll();
-    }).catch(function (e) { msg.className = "err"; msg.textContent = apiError(e); setLive("err", "连接失败"); });
+    }).catch(function (e) { msg.className = "err"; msg.textContent = apiError(e); setLive("err", T("连接失败")); });
   });
   $("refreshBtn").addEventListener("click", function () { refreshAll(); });
+  $("fundRefresh").addEventListener("click", function () { var t = selTicker(); if (t) fetchFund(t, true); renderFund(); });
 
   function fillFeeForm() {
     var f = state.fees;
     $("fee-model").value = f.model; $("fee-order").value = f.perOrder; $("fee-share").value = f.perShare;
     $("fee-min").value = f.min; $("fee-max").value = f.maxPct; $("fee-pct").value = f.pct || 0; $("fee-reg").value = f.reg ? "1" : "0";
     Array.prototype.forEach.call(document.querySelectorAll(".fee-c"), function (e) { e.hidden = f.model !== "custom"; });
-    $("feeNote").textContent = "示例：以 $350 买入 10 股，买入费 " + money(feeFor("buy", 10, 350).total) + "（" + feeText("buy", 10, 350) + "）；卖出费 " + money(feeFor("sell", 10, 350).total) + "（" + feeText("sell", 10, 350) + "）。监管费：SEC 每卖出 $100 万收 $20.60，FINRA 每卖出 1 股收 $0.000166（每单最多 $8.30），CAT 每股 $0.000003。已添加的持仓保留当时记录的买入费。";
+    $("feeNote").textContent = T("示例：以 $350 买入 10 股，买入费 {0}（{1}）；卖出费 {2}（{3}）。监管费：SEC 每卖出 $100 万收 $20.60，FINRA 每卖出 1 股收 $0.000166（每单最多 $8.30），CAT 每股 $0.000003。已添加的持仓保留当时记录的买入费。", money(feeFor("buy", 10, 350).total), feeText("buy", 10, 350), money(feeFor("sell", 10, 350).total), feeText("sell", 10, 350));
   }
   function readFeeForm() {
     var m = $("fee-model").value, f = { model: m, perOrder: num($("fee-order").value) || 0, perShare: num($("fee-share").value) || 0, min: num($("fee-min").value) || 0, maxPct: num($("fee-max").value) || 0, pct: num($("fee-pct").value) || 0, reg: $("fee-reg").value === "1" };
@@ -1492,7 +1968,7 @@ td.actions { white-space: nowrap; }
     a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
     a.download = "holdbook-backup-" + todayET() + ".json";
     document.body.appendChild(a); a.click(); a.remove();
-    $("backupMsg").textContent = "已导出 " + state.positions.length + " 笔持仓。";
+    $("backupMsg").textContent = T("已导出 {0} 笔持仓。", state.positions.length);
   });
   $("importBtn").addEventListener("click", function () { $("importFile").click(); });
   $("importFile").addEventListener("change", function () {
@@ -1506,8 +1982,8 @@ td.actions { white-space: nowrap; }
         var ids = {}; state.positions.forEach(function (p) { ids[p.id] = 1; });
         var added = list.filter(function (p) { return !ids[p.id]; });
         state.positions = state.positions.concat(added); persist(); render(); refreshAll();
-        $("backupMsg").textContent = "已导入 " + added.length + " 笔持仓（重复的已跳过）。";
-      } catch (e) { $("backupMsg").textContent = "文件无法读取，请选择从这里导出的备份文件。"; }
+        $("backupMsg").textContent = T("已导入 {0} 笔持仓（重复的已跳过）。", added.length);
+      } catch (e) { $("backupMsg").textContent = T("文件无法读取，请选择从这里导出的备份文件。"); }
     };
     r.readAsText(f); this.value = "";
   });
@@ -1524,7 +2000,7 @@ td.actions { white-space: nowrap; }
   }
 
   // ---------- section navigation (#overview #holdings #chart #news #record) ----------
-  var PAGES = ["overview", "holdings", "chart", "news", "record"];
+  var PAGES = ["overview", "holdings", "chart", "fund", "news", "record"];
   function showPage() {
     var name = (location.hash || "").slice(1); if (PAGES.indexOf(name) < 0) name = "overview";
     Array.prototype.forEach.call(document.querySelectorAll(".page"), function (pg) { pg.hidden = pg.getAttribute("data-page") !== name; });
@@ -1532,6 +2008,7 @@ td.actions { white-space: nowrap; }
     Array.prototype.forEach.call(document.querySelectorAll("#tabs a"), function (a) { var on = a.getAttribute("data-page") === name; if (on) { a.setAttribute("aria-current", "page"); active = a; } else a.removeAttribute("aria-current"); });
     moveInk(active);
     if (name === "chart") renderKline();
+    if (name === "fund") renderFund();
     if (name === "overview") renderHistory();
     if (narrow.matches) setSide(false, false);
     window.scrollTo(0, 0);
@@ -1539,6 +2016,15 @@ td.actions { white-space: nowrap; }
   function moveInk(a) { var ink = $("tabInk"); if (!a) { ink.style.width = "0"; return; } ink.style.left = a.offsetLeft + "px"; ink.style.width = a.offsetWidth + "px"; if (a.scrollIntoView && narrow.matches) a.scrollIntoView({ block: "nearest", inline: "center" }); }
   window.addEventListener("hashchange", showPage);
   window.addEventListener("resize", function () { moveInk(document.querySelector('#tabs a[aria-current="page"]')); });
+
+  function setLang(l) {
+    LANG = l; save("hb.lang", l);
+    applyStatic(); updateMarket(); fillFeeForm(); updateBuyFeeHint();
+    if (liveKind === "on" && liveAt) setLive("on", T("实时价 {0}", timeStr(liveAt))); else if (liveKind !== "load") setLive(liveKind);
+    render(); moveInk(document.querySelector('#tabs a[aria-current="page"]'));
+  }
+  $("k-lang").addEventListener("change", function () { setLang(this.value); });
+  $("langBtn").addEventListener("click", function () { setLang(LANG === "en" ? "zh" : "en"); });
 
   // ---------- start ----------
   updateMarket(); setInterval(updateMarket, 60000);

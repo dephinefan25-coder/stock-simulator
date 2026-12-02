@@ -1,28 +1,52 @@
-# Holdbook 美股模拟持仓
+# Holdbook · US stock paper portfolio
 
-一个纯前端的美股模拟持仓工具（不涉及真实交易）：
+A front-end-only tool for simulating US stock positions. No real trading happens. The interface is available in English and Chinese, and you can switch language from the top bar or the settings menu.
 
-- 添加模拟持仓：股票代码、买入日期（可以是过去任意一天）、股数、手续费；买入价自动取当天收盘价
-- 实时查看“如果现在卖出能赚多少”：盈亏金额、收益率、持有天数、年化收益；可输入任意假设卖出价试算
-- 模拟卖出，记录已实现盈亏
-- 每日盈亏曲线与逐日明细（按每日收盘价自动补算）
-- 每只股票的日 K 线图：MA5 / MA20 / MA60、成交量、买卖点和买入价标记，可查看任意代码，支持 1 月到全部的时间范围
-- 支持多只股票；涨跌颜色可选红涨绿跌或绿涨红跌
-- 公司新闻：持仓股票最近 7 天的新闻（需要免费的 [Finnhub](https://finnhub.io) API key，可选）
-- 手续费：默认按 IBKR Pro 固定收费（每股 $0.005，每单最低 $1，最高成交额 1%）加美国监管费（SEC、FINRA TAF、CAT），也可选 IBKR Lite 或自定义；盈亏都按扣除买卖手续费后计算
-- 导出 / 导入 JSON 备份
+**Live site:** https://dephinefan25-coder.github.io/stock-simulator/
 
-## 使用
+## Features
 
-1. 打开网页（GitHub Pages 地址，或直接双击 `index.html`）
-2. 在“设置”里填入你的 [Twelve Data](https://twelvedata.com) 免费 API key；想看新闻再填 [Finnhub](https://finnhub.io/register) 免费 key
-3. 添加持仓
+- **Paper positions.** Enter a ticker, a buy date (any past day works), a share count and a fee. The buy price is filled in automatically from that day's close.
+- **"If I sold now".** See live P/L, return, days held and annualized return, or try any hypothetical sell price.
+- **Simulated sells** that record realized P/L.
+- **Daily P/L history.** A cumulative P/L curve and a day-by-day table, back-filled from daily closes.
+- **Candlestick charts** for every stock. They show MA5, MA20 and MA60, volume, and buy/sell and buy-price markers. Ranges go from 1 month to the full history, and you can look up any ticker.
+- **Fundamentals:**
+  - company profile, market cap and 52-week range
+  - valuation: P/E, EPS, P/B and P/S
+  - margins, ROE and ROA
+  - revenue and EPS growth
+  - dividend yield and beta
+  - liquidity and debt ratios
+  - annual EPS chart
+- **Company news** from the last 7 days.
+- **Fees.** The default is IBKR Pro Fixed: $0.005 per share, $1 minimum per order, capped at 1% of the trade value. US regulatory fees (SEC, FINRA TAF, CAT) are added on top. You can switch to IBKR Lite or set custom fees. All P/L figures are net of buy and sell fees.
+- **Multiple stocks**, with a choice of red-up or green-up colors and light, dark or system themes.
+- **JSON export and import** for backups.
 
-API key 和持仓数据只保存在你当前浏览器的 localStorage 里，不在代码中，也不会上传。换设备或换浏览器时，用“导出备份 / 导入备份”迁移持仓。
+Fundamentals and news need a free [Finnhub](https://finnhub.io) API key. It is optional, and the same key covers both.
 
-## 数据来源
+## Getting started
 
-[Twelve Data](https://twelvedata.com/docs) 免费版（每分钟 8 次、每天 800 次请求）：
+1. Open the site (the GitHub Pages URL above, or open `index.html` directly).
+2. In **Settings**, paste your free [Twelve Data](https://twelvedata.com) API key. For news and fundamentals, also add a free [Finnhub](https://finnhub.io/register) key.
+3. Add a position.
 
-- `/price`：实时价，交易时段内默认每分钟自动刷新
-- `/time_series?interval=1day`：历史日线，用于回溯买入价和每日盈亏，每天缓存一次
+API keys and positions are stored only in your browser's localStorage. They are never in the code and never uploaded. To move to another device or browser, use **Export JSON** and **Import backup**.
+
+## Data sources
+
+[Twelve Data](https://twelvedata.com/docs) free plan (8 requests per minute, 800 per day):
+
+- `/price` gives live prices. During market hours they refresh every minute by default.
+- `/time_series?interval=1day` gives daily bars. They are used for back-dated buy prices, daily P/L and charts, and are cached once a day.
+
+[Finnhub](https://finnhub.io/docs/api) free plan:
+
+- `/company-news` gives news from the last 7 days, cached for 30 minutes.
+- `/stock/profile2` and `/stock/metric?metric=all` give company profiles and fundamentals, cached for 24 hours.
+
+## Notes
+
+- All trades are simulated. Taxes and dividends are not included.
+- Fundamentals come from Finnhub's free data. They are for reference only and are not investment advice.
