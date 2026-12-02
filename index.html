@@ -203,7 +203,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     <div class="kbar">
       <div class="kinfo" id="kinfo" aria-live="polite"></div>
       <div class="ranges" id="kranges" role="group" aria-label="时间范围">
-        <button type="button" data-r="22">1月</button><button type="button" data-r="66">3月</button><button type="button" data-r="130">6月</button><button type="button" data-r="252">1年</button><button type="button" data-r="0">全部</button>
+        <button type="button" data-r="22">1月</button><button type="button" data-r="66">3月</button><button type="button" data-r="130">6月</button><button type="button" data-r="252">1年</button><button type="button" data-r="756">3年</button><button type="button" data-r="1260">5年</button><button type="button" data-r="0">全部</button>
       </div>
     </div>
     <div class="chartbox" id="kchart"></div>
@@ -253,7 +253,19 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     fees: load(LS.fees, { model: "ibkr_fixed", perOrder: 0, perShare: 0.005, min: 1, maxPct: 1, pct: 0, reg: true }),
     kview: load(LS.kview, { ticker: "", range: 130 })
   };
-  function persist() { save(LS.pos, state.positions); save(LS.hist, state.history); save(LS.quotes, state.quotes); }
+  function persist() {
+    save(LS.pos, state.positions); save(LS.quotes, state.quotes);
+    try { localStorage.setItem(LS.hist, JSON.stringify(state.history)); }
+    catch (e) {
+      // Browser storage is full (long histories of many tickers): keep only held tickers and the one on screen.
+      var keep = {}; state.positions.forEach(function (p) { keep[p.ticker] = 1; }); if (state.kview.ticker) keep[state.kview.ticker] = 1;
+      Object.keys(state.history).forEach(function (t) { if (!keep[t]) delete state.history[t]; });
+      save(LS.hist, state.history);
+    }
+  }
+  // Default history depth: 5 years. "全部" loads about 19 years (Twelve Data returns at most 5000 daily bars per request).
+  function yearsAgo(n) { return new Date(Date.parse(todayET() + "T00:00:00Z") - n * 365.25 * 86400000).toISOString().slice(0, 10); }
+  var HIST_YEARS = 5, FULL_YEARS = 19;
 
   // ---------- time (US Eastern) ----------
   var etFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" });
@@ -376,7 +388,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   }
   function refreshAll() {
     var froms = {};
-    var yearAgo = new Date(Date.parse(todayET() + "T00:00:00Z") - 366 * 86400000).toISOString().slice(0, 10);
+    var yearAgo = yearsAgo(HIST_YEARS);
     state.positions.forEach(function (p) { var f = p.buyDate < yearAgo ? p.buyDate : yearAgo; if (!froms[p.ticker] || f < froms[p.ticker]) froms[p.ticker] = f; });
     if (state.kview.ticker && !froms[state.kview.ticker]) froms[state.kview.ticker] = yearAgo;
     var chain = Promise.resolve();
@@ -607,16 +619,18 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
       e.appendChild(document.createTextNode("也可以在右上角输入任意代码（如 TSLA）直接查看。")); box.appendChild(e); return;
     }
     var h = state.history[t];
-    if (!h || !h.bars) {
+    var need = +view.range === 0 ? yearsAgo(FULL_YEARS) : yearsAgo(+view.range > 252 ? HIST_YEARS : 1);
+    var deeper = h && h.bars && h.from > need && state.key;
+    if (!h || !h.bars || deeper) {
       if (!state.key) { box.appendChild(el("div", { class: "empty" }, "填写 API key 后显示 " + t + " 的 K 线。")); return; }
-      box.appendChild(el("div", { class: "empty" }, "正在加载 " + t + " 的日 K 线…"));
+      if (!deeper) box.appendChild(el("div", { class: "empty" }, "正在加载 " + t + " 的日 K 线…"));
+      else $("kErr").textContent = "正在加载 " + t + " 更早的历史数据…";
       if (!kLoading[t]) {
         kLoading[t] = true;
-        var yearAgo = new Date(Date.parse(todayET() + "T00:00:00Z") - 366 * 86400000).toISOString().slice(0, 10);
-        ensureHistory(t, yearAgo).then(function () { $("kErr").textContent = ""; }).catch(function (e2) { $("kErr").textContent = t + "：" + apiError(e2); })
+        ensureHistory(t, +view.range === 0 ? need : yearsAgo(HIST_YEARS)).then(function () { $("kErr").textContent = ""; }).catch(function (e2) { $("kErr").textContent = t + "：" + apiError(e2); })
           .then(function () { kLoading[t] = false; if (state.kview.ticker === t || (!state.kview.ticker && kTickers()[0] === t)) renderKline(); });
       }
-      return;
+      if (!deeper) return;
     }
     var dates = Object.keys(h.bars).sort();
     var all = dates.map(function (d) { var b = h.bars[d]; return { d: d, o: b[0], h: b[1], l: b[2], c: b[3], v: b[4] }; });
