@@ -8,13 +8,14 @@
 - 每日盈亏曲线与逐日明细（按每日收盘价自动补算）
 - 每只股票的日 K 线图：MA5 / MA20 / MA60、成交量、买卖点和买入价标记，可查看任意代码，支持 1 月到全部的时间范围
 - 支持多只股票；涨跌颜色可选红涨绿跌或绿涨红跌
+- 公司新闻：持仓股票最近 7 天的新闻（需要免费的 [Finnhub](https://finnhub.io) API key，可选）
 - 手续费：默认按 IBKR Pro 固定收费（每股 $0.005，每单最低 $1，最高成交额 1%）加美国监管费（SEC、FINRA TAF、CAT），也可选 IBKR Lite 或自定义；盈亏都按扣除买卖手续费后计算
 - 导出 / 导入 JSON 备份
 
 ## 使用
 
 1. 打开网页（GitHub Pages 地址，或直接双击 `index.html`）
-2. 在“设置”里填入你的 [Twelve Data](https://twelvedata.com) 免费 API key
+2. 在“设置”里填入你的 [Twelve Data](https://twelvedata.com) 免费 API key；想看新闻再填 [Finnhub](https://finnhub.io/register) 免费 key
 3. 添加持仓
 
 API key 和持仓数据只保存在你当前浏览器的 localStorage 里，不在代码中，也不会上传。换设备或换浏览器时，用“导出备份 / 导入备份”迁移持仓。

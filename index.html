@@ -104,6 +104,17 @@ svg text { fill: var(--muted); font-family: var(--font-num); font-size: 11px; }
 .kinfo b { color: var(--ink); font-weight: 600; }
 .kinfo .t { font-family: var(--font-display); font-weight: 800; color: var(--ink); }
 #kchart svg { touch-action: pan-y; cursor: crosshair; display: block; }
+.news { display: flex; flex-direction: column; }
+.news article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.news article:last-child { border-bottom: 0; }
+.news h3 { margin: 0; font-size: 0.95rem; font-weight: 700; line-height: 1.4; grid-column: 1; }
+.news h3 a { color: var(--ink); text-decoration: none; }
+.news h3 a:hover { color: var(--accent); text-decoration: underline; }
+.news p { margin: 0; color: var(--muted); font-size: 0.85rem; grid-column: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news .meta { font-size: 0.75rem; color: var(--muted); font-family: var(--font-num); grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.news .tag { font-family: var(--font-display); font-weight: 800; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 6px; }
+.news img { grid-column: 2; grid-row: 1 / span 3; width: 96px; height: 64px; object-fit: cover; border-radius: 6px; background: var(--line); }
+@media (max-width: 520px) { .news img { display: none; } }
 details summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.88rem; }
 footer { color: var(--muted); font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
 footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -129,7 +140,8 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     <h2 id="key-h">填写 Twelve Data API key</h2>
     <p class="status" style="margin:0">key 只保存在这台设备的浏览器里，不会上传到别处。在 <a href="https://twelvedata.com/account/api-keys" target="_blank" rel="noopener">Twelve Data 账户页</a> 可以找到它。免费版每分钟 8 次、每天 800 次请求。</p>
     <form class="inline" id="keyForm" autocomplete="off">
-      <label class="f" style="grid-column: span 2">API key<input id="k-key" type="password" placeholder="粘贴你的 key" spellcheck="false"></label>
+      <label class="f" style="grid-column: span 2">Twelve Data API key（行情）<input id="k-key" type="password" placeholder="粘贴你的 key" spellcheck="false"></label>
+      <label class="f" style="grid-column: span 2">Finnhub API key（新闻，可选）<input id="k-news" type="password" placeholder="在 finnhub.io 免费注册获取" spellcheck="false"></label>
       <label class="f">自动刷新<select id="k-auto"><option value="60">每 1 分钟</option><option value="300">每 5 分钟</option><option value="0">关闭</option></select></label>
       <label class="f">涨跌颜色<select id="k-colors"><option value="cn">红涨绿跌</option><option value="us">绿涨红跌</option></select></label>
       <button type="submit">保存并测试</button>
@@ -210,6 +222,18 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     <div class="err" id="kErr" role="alert"></div>
   </section>
 
+  <section class="panel" aria-labelledby="news-h">
+    <div class="panel-head">
+      <h2 id="news-h">公司新闻</h2>
+      <span class="status" id="newsStatus">最近 7 天 · 来源 Finnhub</span>
+    </div>
+    <div class="kbar">
+      <div class="chips" id="newsChips" role="group" aria-label="选择新闻范围"></div>
+      <button type="button" class="ghost sm" id="newsRefresh">刷新新闻</button>
+    </div>
+    <div class="news" id="newsList"></div>
+  </section>
+
   <section class="panel" aria-labelledby="hist-h">
     <div class="panel-head">
       <h2 id="hist-h">每日盈亏</h2>
@@ -248,6 +272,8 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     history: load(LS.hist, {}),   // { TICKER: { closes: {date: close}, fetched: "YYYY-MM-DD", from: "YYYY-MM-DD" } }
     quotes: load(LS.quotes, {}),  // { TICKER: { price, at: ms } }
     key: load(LS.key, ""),
+    newsKey: load("hb.newskey", ""),
+    newsView: load("hb.newsview", "*"),
     auto: load(LS.auto, 60),
     colors: load(LS.colors, "cn"),
     fees: load(LS.fees, { model: "ibkr_fixed", perOrder: 0, perShare: 0.005, min: 1, maxPct: 1, pct: 0, reg: true }),
@@ -469,7 +495,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   }
 
   // ---------- render ----------
-  function render() { renderTiles(); renderPositions(); renderTicket(); renderKline(); renderHistory(); }
+  function render() { renderTiles(); renderPositions(); renderTicket(); renderKline(); renderNews(); renderHistory(); }
 
   function renderTiles() {
     var open = state.positions.filter(function (p) { return p.status !== "sold"; });
@@ -744,6 +770,82 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     $("k-other").value = ""; $("kErr").textContent = ""; setKView(t, null);
   });
 
+  // ---------- company news (Finnhub /company-news, free plan: North American companies) ----------
+  var newsCache = {}, newsLoading = {}, newsErr = "", NEWS_TTL = 30 * 60000;
+  function newsTickers() { var s = {}, out = []; state.positions.forEach(function (p) { if (p.status !== "sold" && !s[p.ticker]) { s[p.ticker] = 1; out.push(p.ticker); } }); if (state.kview.ticker && !s[state.kview.ticker]) out.push(state.kview.ticker); return out; }
+  function fetchNews(t, force) {
+    var c = newsCache[t];
+    if (!state.newsKey || newsLoading[t] || (!force && c && Date.now() - c.at < NEWS_TTL)) return;
+    newsLoading[t] = true;
+    var to = todayET(), from = new Date(Date.parse(to + "T00:00:00Z") - 7 * 86400000).toISOString().slice(0, 10);
+    fetch("https://finnhub.io/api/v1/company-news?symbol=" + encodeURIComponent(t) + "&from=" + from + "&to=" + to + "&token=" + encodeURIComponent(state.newsKey))
+      .then(function (r) {
+        if (r.status === 401 || r.status === 403) throw new Error("Finnhub key 无效或无权限");
+        if (r.status === 429) throw new Error("Finnhub 请求太频繁，请稍后再刷新");
+        return r.json();
+      })
+      .then(function (list) {
+        if (!Array.isArray(list)) throw new Error((list && list.error) || "新闻接口返回异常");
+        var seen = {};
+        newsCache[t] = { at: Date.now(), items: list.filter(function (n) { var k = n.headline; if (!k || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 30).map(function (n) {
+          return { t: t, headline: String(n.headline || ""), summary: String(n.summary || ""), source: String(n.source || ""), url: String(n.url || ""), image: String(n.image || ""), time: (+n.datetime || 0) * 1000 };
+        }) };
+        newsErr = "";
+      })
+      .catch(function (e) { newsErr = e.message || String(e); })
+      .then(function () { newsLoading[t] = false; renderNews(); });
+  }
+  function relTime(ms) {
+    var d = (Date.now() - ms) / 60000;
+    if (d < 60) return Math.max(1, Math.round(d)) + " 分钟前";
+    if (d < 1440) return Math.round(d / 60) + " 小时前";
+    return new Date(ms).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" }) + " " + new Date(ms).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  }
+  function renderNews() {
+    var list = $("newsList"), chips = $("newsChips"), tick = newsTickers();
+    var view = state.newsView === "*" || tick.indexOf(state.newsView) >= 0 ? state.newsView : "*";
+    chips.textContent = "";
+    if (tick.length > 1) {
+      var all = el("button", { type: "button", class: "chip", "aria-pressed": String(view === "*") }, "全部持仓");
+      all.addEventListener("click", function () { state.newsView = "*"; save("hb.newsview", "*"); renderNews(); });
+      chips.appendChild(all);
+    }
+    tick.forEach(function (t) {
+      var b = el("button", { type: "button", class: "chip", "aria-pressed": String(view === t || tick.length === 1) }, t);
+      b.addEventListener("click", function () { state.newsView = t; save("hb.newsview", t); renderNews(); });
+      chips.appendChild(b);
+    });
+    list.textContent = "";
+    function empty(strong, text) { var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, strong)); if (text) e.appendChild(document.createTextNode(text)); list.appendChild(e); }
+    if (!state.newsKey) { empty("填写 Finnhub key 后显示新闻", "在 finnhub.io 免费注册，把 API key 填到“设置”里的“Finnhub API key”。"); return; }
+    if (!tick.length) { empty("添加持仓后显示相关公司新闻", "也可以在 K 线图里查看任意代码，这里会一起显示它的新闻。"); return; }
+    var want = view === "*" ? tick : [view];
+    want.forEach(function (t) { fetchNews(t, false); });
+    var items = [], loading = false;
+    want.forEach(function (t) { if (newsCache[t]) items = items.concat(newsCache[t].items); if (newsLoading[t]) loading = true; });
+    items.sort(function (a, b) { return b.time - a.time; });
+    items = items.slice(0, view === "*" ? 30 : 20);
+    $("newsStatus").textContent = newsErr ? newsErr : (loading ? "正在加载新闻…" : "最近 7 天 · 来源 Finnhub");
+    $("newsStatus").className = newsErr ? "err" : "status";
+    if (!items.length) { if (!loading) empty("最近 7 天没有新闻", "Finnhub 免费版主要覆盖北美上市公司。"); else empty("正在加载新闻…"); return; }
+    items.forEach(function (n) {
+      var a = el("article");
+      var h = el("h3"), link = /^https:\/\//.test(n.url) ? el("a", { href: n.url, target: "_blank", rel: "noopener noreferrer" }, n.headline) : el("span", null, n.headline);
+      h.appendChild(link); a.appendChild(h);
+      var m = el("div", { class: "meta" });
+      if (want.length > 1) m.appendChild(el("span", { class: "tag" }, n.t));
+      m.appendChild(el("span", null, n.source)); m.appendChild(el("span", null, relTime(n.time)));
+      a.appendChild(m);
+      if (n.summary) a.appendChild(el("p", null, n.summary));
+      if (/^https:\/\//.test(n.image)) { var img = el("img", { src: n.image, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }); img.addEventListener("error", function () { img.remove(); }); a.appendChild(img); }
+      list.appendChild(a);
+    });
+  }
+  $("newsRefresh").addEventListener("click", function () {
+    var tick = newsTickers(), want = state.newsView === "*" || tick.indexOf(state.newsView) < 0 ? tick : [state.newsView];
+    newsErr = ""; want.forEach(function (t) { fetchNews(t, true); }); renderNews();
+  });
+
   function renderHistory() {
     var dates = historyDates(), box = $("chart"), tbox = $("histTable");
     box.textContent = ""; tbox.textContent = "";
@@ -889,6 +991,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   }
 
   // settings
+  $("k-news").value = state.newsKey;
   $("k-key").value = state.key; $("k-auto").value = String(state.auto); $("k-colors").value = state.colors;
   function applyColors() { document.documentElement.setAttribute("data-colors", state.colors === "us" ? "us" : "cn"); }
   applyColors();
@@ -897,6 +1000,8 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   $("keyForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var msg = $("keyMsg");
+    var nk = $("k-news").value.trim();
+    if (nk !== state.newsKey) { state.newsKey = nk; save("hb.newskey", nk); newsCache = {}; newsErr = ""; renderNews(); }
     state.key = $("k-key").value.trim(); state.auto = +$("k-auto").value;
     save(LS.key, state.key); save(LS.auto, state.auto); schedule();
     if (!state.key) { msg.className = "err"; msg.textContent = "请填写 key。"; setLive("off"); return; }
