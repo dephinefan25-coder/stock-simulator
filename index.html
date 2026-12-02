@@ -11,7 +11,8 @@
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #14202b; --muted: #5d6b78; --line: #dde3e9;
   --accent: #1f5fbf; --accent-soft: #e5eefb;
-  --gain: #0f7a4a; --gain-soft: #e2f4ea; --loss: #c0352b; --loss-soft: #fbe7e5;
+  --green: #0f7a4a; --green-soft: #e2f4ea; --red: #c8352b; --red-soft: #fbe7e5;
+  --gain: var(--green); --gain-soft: var(--green-soft); --loss: var(--red); --loss-soft: var(--red-soft);
   --font-display: "Manrope", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-body: "Manrope", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -20,10 +21,12 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0e151c; --surface: #16202a; --ink: #e6edf3; --muted: #93a2b1; --line: #26333f;
-    --accent: #6ea6ff; --accent-soft: #1a2c47; --gain: #3ccf8a; --gain-soft: #12301f;
-    --loss: #ff7a6e; --loss-soft: #3a1a17; color-scheme: dark;
+    --accent: #6ea6ff; --accent-soft: #1a2c47; --green: #3ccf8a; --green-soft: #12301f;
+    --red: #ff6b60; --red-soft: #3a1a17; color-scheme: dark;
   }
 }
+/* 红涨绿跌 (default for this user): swap what "gain" and "loss" mean */
+:root[data-colors="cn"] { --gain: var(--red); --gain-soft: var(--red-soft); --loss: var(--green); --loss-soft: var(--green-soft); }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
@@ -35,7 +38,7 @@ h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; mar
 .headright { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .badge { font-size: 0.75rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; display: inline-flex; gap: 6px; align-items: center; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.dot.on { background: var(--gain); } .dot.err { background: var(--loss); }
+.dot.on { background: var(--green); } .dot.err { background: var(--red); }
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .gain { color: var(--gain); } .loss { color: var(--loss); }
 .status { font-size: 0.85rem; color: var(--muted); }
@@ -65,7 +68,7 @@ button.danger.armed, button.armed { background: var(--loss); color: var(--surfac
 button.sm { padding: 4px 9px; font-size: 0.78rem; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .err { color: var(--loss); font-size: 0.85rem; min-height: 1.2em; }
-.ok { color: var(--gain); font-size: 0.85rem; }
+.ok { color: var(--green); font-size: 0.85rem; }
 
 .tablebox { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
@@ -90,6 +93,17 @@ td.actions button + button { margin-left: 6px; }
 svg text { fill: var(--muted); font-family: var(--font-num); font-size: 11px; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); }
 .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.kbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.chips, .ranges { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-display); font-weight: 800; font-size: 0.82rem; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.ranges button { font-size: 0.78rem; padding: 4px 9px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.ranges button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.kother { display: flex; gap: 6px; max-width: 260px; }
+.kinfo { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-num); font-size: 0.82rem; color: var(--muted); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.kinfo b { color: var(--ink); font-weight: 600; }
+.kinfo .t { font-family: var(--font-display); font-weight: 800; color: var(--ink); }
+#kchart svg { touch-action: pan-y; cursor: crosshair; display: block; }
 details summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.88rem; }
 footer { color: var(--muted); font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
 footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -117,6 +131,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     <form class="inline" id="keyForm" autocomplete="off">
       <label class="f" style="grid-column: span 2">API key<input id="k-key" type="password" placeholder="粘贴你的 key" spellcheck="false"></label>
       <label class="f">自动刷新<select id="k-auto"><option value="60">每 1 分钟</option><option value="300">每 5 分钟</option><option value="0">关闭</option></select></label>
+      <label class="f">涨跌颜色<select id="k-colors"><option value="cn">红涨绿跌</option><option value="us">绿涨红跌</option></select></label>
       <button type="submit">保存并测试</button>
     </form>
     <div class="err" id="keyMsg" role="status"></div>
@@ -161,6 +176,25 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     </aside>
   </div>
 
+  <section class="panel" aria-labelledby="k-h">
+    <div class="panel-head">
+      <h2 id="k-h">K 线图</h2>
+      <span class="status">日 K 线 · MA5 / MA20 / MA60 · ▲ 买入 ▼ 卖出 · 虚线为买入价</span>
+    </div>
+    <div class="kbar">
+      <div class="chips" id="kchips" role="group" aria-label="选择股票"></div>
+      <form class="kother" id="kForm" autocomplete="off"><input id="k-other" maxlength="10" placeholder="查看其它代码" aria-label="查看其它股票代码"><button type="submit" class="ghost sm">查看</button></form>
+    </div>
+    <div class="kbar">
+      <div class="kinfo" id="kinfo" aria-live="polite"></div>
+      <div class="ranges" id="kranges" role="group" aria-label="时间范围">
+        <button type="button" data-r="22">1月</button><button type="button" data-r="66">3月</button><button type="button" data-r="130">6月</button><button type="button" data-r="252">1年</button><button type="button" data-r="0">全部</button>
+      </div>
+    </div>
+    <div class="chartbox" id="kchart"></div>
+    <div class="err" id="kErr" role="alert"></div>
+  </section>
+
   <section class="panel" aria-labelledby="hist-h">
     <div class="panel-head">
       <h2 id="hist-h">每日盈亏</h2>
@@ -189,7 +223,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var API = "https://api.twelvedata.com";
-  var LS = { pos: "hb.positions", key: "hb.apikey", auto: "hb.auto", hist: "hb.history", quotes: "hb.quotes" };
+  var LS = { pos: "hb.positions", key: "hb.apikey", auto: "hb.auto", hist: "hb.history", quotes: "hb.quotes", colors: "hb.colors", kview: "hb.kview" };
 
   // ---------- storage ----------
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -199,7 +233,9 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     history: load(LS.hist, {}),   // { TICKER: { closes: {date: close}, fetched: "YYYY-MM-DD", from: "YYYY-MM-DD" } }
     quotes: load(LS.quotes, {}),  // { TICKER: { price, at: ms } }
     key: load(LS.key, ""),
-    auto: load(LS.auto, 60)
+    auto: load(LS.auto, 60),
+    colors: load(LS.colors, "cn"),
+    kview: load(LS.kview, { ticker: "", range: 130 })
   };
   function persist() { save(LS.pos, state.positions); save(LS.hist, state.history); save(LS.quotes, state.quotes); }
 
@@ -258,10 +294,18 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   }
 
   // daily closes for a ticker from a start date; cached, refreshed at most once per day
+  var inflight = {};
   function ensureHistory(ticker, from) {
+    if (inflight[ticker]) return inflight[ticker].then(function () { return ensureHistory(ticker, from); });
+    var pr = loadHistory(ticker, from);
+    inflight[ticker] = pr.catch(function () {}).then(function () { delete inflight[ticker]; });
+    return pr;
+  }
+  function loadHistory(ticker, from) {
     // start a few days early so a weekend/holiday buy date still finds the prior close
     from = new Date(Date.parse(from + "T00:00:00Z") - 10 * 86400000).toISOString().slice(0, 10);
     var h = state.history[ticker];
+    if (h && !h.bars) h = null; // cache from before K-line support: refetch with OHLC
     var today = todayET();
     if (h && h.from <= from && h.fetched === today && !(h.fetchedOpen && !marketOpen())) return Promise.resolve(h);
     var start = from;
@@ -271,15 +315,21 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     }
     return api("/time_series", { symbol: ticker, interval: "1day", start_date: start, outputsize: 5000, order: "ASC" }, 1)
       .then(function (j) {
-        var cur = (h && h.from <= from) ? h : { closes: {}, from: from };
-        (j.values || []).forEach(function (v) { var c = num(v.close); if (c > 0) cur.closes[String(v.datetime).slice(0, 10)] = c; });
+        var cur = (h && h.from <= from) ? h : { closes: {}, bars: {}, from: from };
+        (j.values || []).forEach(function (v) {
+          var c = num(v.close), d = String(v.datetime).slice(0, 10);
+          if (!(c > 0)) return;
+          cur.closes[d] = c;
+          var o = num(v.open), hi = num(v.high), lo = num(v.low), vol = num(v.volume);
+          cur.bars[d] = [o > 0 ? o : c, hi > 0 ? hi : c, lo > 0 ? lo : c, c, vol >= 0 ? vol : 0];
+        });
         cur.fetched = today; if (from < cur.from) cur.from = from; cur.fetchedOpen = marketOpen();
         state.history[ticker] = cur; persist(); return cur;
       })
       .catch(function (e) {
         // A start date that is today (no bars yet) answers "no data"; keep what we have.
         if (e && (e.code === 400 || e.code === 404) && h) return h;
-        if (e && (e.code === 400 || e.code === 404) && start >= today) { state.history[ticker] = { closes: {}, from: from, fetched: today }; persist(); return state.history[ticker]; }
+        if (e && (e.code === 400 || e.code === 404) && start >= today) { state.history[ticker] = { closes: {}, bars: {}, from: from, fetched: today }; persist(); return state.history[ticker]; }
         throw e;
       });
   }
@@ -289,21 +339,30 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
     for (var d in h.closes) if (d <= date && (!best || d > best.date)) best = { date: d, price: h.closes[d] };
     return best;
   }
+  var quoting = null;
   function refreshQuotes() {
     var tickers = openTickers();
     if (!tickers.length || !state.key) { setLive(state.key ? "idle" : "off"); return Promise.resolve(); }
-    var chunk = tickers.slice(0, 8);
+    if (quoting) return quoting;
     setLive("load", "取价中…");
-    return api("/price", { symbol: chunk.join(",") }, chunk.length).then(function (j) {
-      var now = Date.now();
-      if (chunk.length === 1) j = (function () { var o = {}; o[chunk[0]] = j; return o; })();
-      chunk.forEach(function (t) { var r = j[t]; var p = r && num(r.price); if (p > 0) state.quotes[t] = { price: p, at: now, date: todayET() }; });
-      persist(); setLive("on", "实时价 " + timeStr(now)); render();
-    }).catch(function (e) { setLive("err", apiError(e)); });
+    var chunks = []; for (var i = 0; i < tickers.length; i += 8) chunks.push(tickers.slice(i, i + 8));
+    var chain = Promise.resolve();
+    chunks.forEach(function (chunk) {
+      chain = chain.then(function () { return api("/price", { symbol: chunk.join(",") }, chunk.length); }).then(function (j) {
+        var now = Date.now();
+        if (chunk.length === 1) j = (function () { var o = {}; o[chunk[0]] = j; return o; })();
+        chunk.forEach(function (t) { var r = j[t]; var p = r && num(r.price); if (p > 0) state.quotes[t] = { price: p, at: now, date: todayET() }; });
+        persist(); setLive("on", "实时价 " + timeStr(now)); render();
+      });
+    });
+    quoting = chain.catch(function (e) { setLive("err", apiError(e)); }).then(function () { quoting = null; });
+    return quoting;
   }
   function refreshAll() {
     var froms = {};
-    state.positions.forEach(function (p) { if (!froms[p.ticker] || p.buyDate < froms[p.ticker]) froms[p.ticker] = p.buyDate; });
+    var yearAgo = new Date(Date.parse(todayET() + "T00:00:00Z") - 366 * 86400000).toISOString().slice(0, 10);
+    state.positions.forEach(function (p) { var f = p.buyDate < yearAgo ? p.buyDate : yearAgo; if (!froms[p.ticker] || f < froms[p.ticker]) froms[p.ticker] = f; });
+    if (state.kview.ticker && !froms[state.kview.ticker]) froms[state.kview.ticker] = yearAgo;
     var chain = Promise.resolve();
     Object.keys(froms).forEach(function (t) { chain = chain.then(function () { return ensureHistory(t, froms[t]).catch(function (e) { setLive("err", t + "：" + apiError(e)); }); }); });
     return chain.then(function () { render(); return refreshQuotes(); });
@@ -356,7 +415,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   }
 
   // ---------- render ----------
-  function render() { renderTiles(); renderPositions(); renderTicket(); renderHistory(); }
+  function render() { renderTiles(); renderPositions(); renderTicket(); renderKline(); renderHistory(); }
 
   function renderTiles() {
     var open = state.positions.filter(function (p) { return p.status !== "sold"; });
@@ -471,6 +530,155 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   $("s-pos").addEventListener("change", function () { ticketPos = null; priceTyped = false; renderTicket(); });
   $("s-price").addEventListener("input", function () { priceTyped = true; calcTicket(); });
   $("s-fee").addEventListener("input", calcTicket);
+
+  // ---------- K-line ----------
+  function kTickers() { var s = {}, out = []; state.positions.forEach(function (p) { if (!s[p.ticker]) { s[p.ticker] = 1; out.push(p.ticker); } }); return out; }
+  function setKView(t, r) {
+    if (t != null) state.kview.ticker = t;
+    if (r != null) state.kview.range = r;
+    save(LS.kview, state.kview); kHover = -1; renderKline();
+  }
+  var kHover = -1, kLoading = {};
+  function renderKline() {
+    var held = kTickers(), view = state.kview, chips = $("kchips");
+    var t = view.ticker || held[0] || "";
+    var list = held.slice(); if (t && list.indexOf(t) < 0) list.push(t);
+    chips.textContent = "";
+    list.forEach(function (x) {
+      var b = el("button", { type: "button", class: "chip", "aria-pressed": String(x === t) }, x);
+      b.addEventListener("click", function () { setKView(x, null); });
+      chips.appendChild(b);
+    });
+    Array.prototype.forEach.call($("kranges").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-r") === +view.range)); });
+    var box = $("kchart"), info = $("kinfo");
+    box.textContent = ""; info.textContent = "";
+    if (!t) {
+      var e = el("div", { class: "empty" }); e.appendChild(el("strong", null, "添加持仓后显示 K 线"));
+      e.appendChild(document.createTextNode("也可以在右上角输入任意代码（如 TSLA）直接查看。")); box.appendChild(e); return;
+    }
+    var h = state.history[t];
+    if (!h || !h.bars) {
+      if (!state.key) { box.appendChild(el("div", { class: "empty" }, "填写 API key 后显示 " + t + " 的 K 线。")); return; }
+      box.appendChild(el("div", { class: "empty" }, "正在加载 " + t + " 的日 K 线…"));
+      if (!kLoading[t]) {
+        kLoading[t] = true;
+        var yearAgo = new Date(Date.parse(todayET() + "T00:00:00Z") - 366 * 86400000).toISOString().slice(0, 10);
+        ensureHistory(t, yearAgo).then(function () { $("kErr").textContent = ""; }).catch(function (e2) { $("kErr").textContent = t + "：" + apiError(e2); })
+          .then(function () { kLoading[t] = false; if (state.kview.ticker === t || (!state.kview.ticker && kTickers()[0] === t)) renderKline(); });
+      }
+      return;
+    }
+    var dates = Object.keys(h.bars).sort();
+    var all = dates.map(function (d) { var b = h.bars[d]; return { d: d, o: b[0], h: b[1], l: b[2], c: b[3], v: b[4] }; });
+    // live candle for today while the market is open (open/high/low unknown: built from the live price)
+    var q = state.quotes[t];
+    if (q && marketOpen() && q.date === todayET() && all.length && all[all.length - 1].d < q.date) {
+      var pc = all[all.length - 1].c;
+      all.push({ d: q.date, o: pc, h: Math.max(pc, q.price), l: Math.min(pc, q.price), c: q.price, v: 0, live: true });
+    }
+    if (!all.length) { box.appendChild(el("div", { class: "empty" }, t + " 暂无日线数据。")); return; }
+    function ma(n, i) { if (i < n - 1) return null; var s = 0; for (var k = i - n + 1; k <= i; k++) s += all[k].c; return s / n; }
+    all.forEach(function (b, i) { b.ma5 = ma(5, i); b.ma20 = ma(20, i); b.ma60 = ma(60, i); b.prev = i ? all[i - 1].c : b.o; });
+    var bars = +view.range > 0 ? all.slice(-view.range) : all;
+    drawKline(box, info, t, bars);
+  }
+  function drawKline(box, info, t, bars) {
+    var NS = "http://www.w3.org/2000/svg";
+    var W = Math.max(560, box.clientWidth || 800), PH = 300, VH = 64, GAP = 18, L = 8, R = 62, T = 10, B = 26, H = T + PH + GAP + VH + B;
+    var pos = state.positions.filter(function (p) { return p.ticker === t; });
+    var lo = Infinity, hi = -Infinity, vmax = 0;
+    bars.forEach(function (b) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); vmax = Math.max(vmax, b.v); });
+    pos.forEach(function (p) { if (p.status !== "sold" && p.buyDate >= bars[0].d) { lo = Math.min(lo, p.buyPrice); hi = Math.max(hi, p.buyPrice); } });
+    var pad = (hi - lo) * 0.06 || hi * 0.02 || 1; lo -= pad; hi += pad;
+    var n = bars.length, step = (W - L - R) / n, cw = Math.max(1, Math.min(14, step * 0.7));
+    function x(i) { return L + step * (i + 0.5); }
+    function y(v) { return T + (hi - v) / (hi - lo) * PH; }
+    var vy0 = T + PH + GAP + VH;
+    function vy(v) { return vy0 - (vmax ? v / vmax * VH : 0); }
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", t + " 日 K 线图");
+    function mk(tag, a, parent) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; }
+    // price grid + right axis
+    for (var g = 0; g <= 5; g++) {
+      var v = lo + (hi - lo) * g / 5, yy = y(v);
+      mk("line", { x1: L, x2: W - R, y1: yy, y2: yy, stroke: "var(--line)", "stroke-width": 1 });
+      mk("text", { x: W - R + 6, y: yy + 4 }).textContent = v >= 1000 ? v.toFixed(0) : v.toFixed(2);
+    }
+    mk("line", { x1: L, x2: W - R, y1: vy0, y2: vy0, stroke: "var(--line)", "stroke-width": 1 });
+    mk("text", { x: W - R + 6, y: vy0 - VH + 10 }).textContent = vmax >= 1e6 ? (vmax / 1e6).toFixed(0) + "M" : vmax.toFixed(0);
+    // candles + volume
+    bars.forEach(function (b, i) {
+      var up = b.c >= b.o, col = up ? "var(--gain)" : "var(--loss)", cx = x(i);
+      mk("line", { x1: cx, x2: cx, y1: y(b.h), y2: y(b.l), stroke: col, "stroke-width": 1 });
+      var top = y(Math.max(b.o, b.c)), bh = Math.max(1, Math.abs(y(b.o) - y(b.c)));
+      mk("rect", { x: cx - cw / 2, y: top, width: cw, height: bh, fill: up && cw > 3 ? "var(--surface)" : col, stroke: col, "stroke-width": 1, opacity: b.live ? 0.6 : 1 });
+      if (b.v) mk("rect", { x: cx - cw / 2, y: vy(b.v), width: cw, height: Math.max(0.5, vy0 - vy(b.v)), fill: col, opacity: 0.45 });
+    });
+    // moving averages
+    [["ma5", "#d9a21b"], ["ma20", "#8a5cf6"], ["ma60", "#1f9bb4"]].forEach(function (m) {
+      var d = "", started = false;
+      bars.forEach(function (b, i) { if (b[m[0]] == null) return; d += (started ? "L" : "M") + x(i).toFixed(1) + " " + y(b[m[0]]).toFixed(1); started = true; });
+      if (d) mk("path", { d: d, fill: "none", stroke: m[1], "stroke-width": 1.2, opacity: 0.9 });
+    });
+    // buy / sell markers and open-position cost lines
+    function idxOn(date) { if (date < bars[0].d) return -1; for (var i = 0; i < n; i++) if (bars[i].d >= date) return i; return -1; }
+    pos.forEach(function (p) {
+      var bi = idxOn(p.buyDate);
+      if (bi >= 0) {
+        var by = Math.min(T + PH - 2, y(bars[bi].l) + 12);
+        mk("path", { d: "M" + x(bi) + " " + (by - 6) + " l-5 8 h10 z", fill: "var(--accent)" });
+      }
+      if (p.status === "sold") {
+        var si = idxOn(p.sellDate);
+        if (si >= 0) { var sy = Math.max(T + 2, y(bars[si].h) - 12); mk("path", { d: "M" + x(si) + " " + (sy + 6) + " l-5 -8 h10 z", fill: "var(--ink)" }); }
+      } else if (p.buyPrice > lo && p.buyPrice < hi) {
+        var yy2 = y(p.buyPrice);
+        mk("line", { x1: L, x2: W - R, y1: yy2, y2: yy2, stroke: "var(--accent)", "stroke-width": 1, "stroke-dasharray": "5 4" });
+        var tag = mk("text", { x: W - R + 6, y: yy2 + 4 }); tag.textContent = "买 " + p.buyPrice.toFixed(2); tag.setAttribute("style", "fill: var(--accent); font-weight: 600");
+      }
+    });
+    // date labels
+    var lab = Math.max(1, Math.ceil(n / 6));
+    bars.forEach(function (b, i) {
+      if (i % lab || (n - 1 - i) < lab * 0.8) return;
+      mk("text", { x: i === 0 ? L : x(i), y: H - 8, "text-anchor": i === 0 ? "start" : "middle" }).textContent = n > 300 ? b.d.slice(0, 7) : b.d.slice(2);
+    });
+    mk("text", { x: x(n - 1), y: H - 8, "text-anchor": "end" }).textContent = bars[n - 1].d.slice(2);
+    // crosshair
+    var cross = mk("g", { opacity: 0 });
+    var vl = mk("line", { y1: T, y2: vy0, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }, cross);
+    var overlay = mk("rect", { x: L, y: T, width: W - L - R, height: vy0 - T, fill: "transparent" });
+    function showInfo(i) {
+      var b = bars[i]; info.textContent = "";
+      function item(label, val, c) { var s = el("span"); s.appendChild(document.createTextNode(label + " ")); var bb = el("b", c ? { class: c } : null, val); s.appendChild(bb); info.appendChild(s); }
+      info.appendChild(el("span", { class: "t" }, t));
+      info.appendChild(el("span", null, b.d + (b.live ? " 盘中" : "")));
+      var chg = b.c - b.prev, cc = cls(chg);
+      item("开", b.o.toFixed(2)); item("高", b.h.toFixed(2)); item("低", b.l.toFixed(2)); item("收", b.c.toFixed(2), cc);
+      item("涨跌", (chg >= 0 ? "+" : "") + chg.toFixed(2) + " (" + pct(chg / b.prev) + ")", cc);
+      if (b.v) item("量", b.v >= 1e6 ? (b.v / 1e6).toFixed(1) + "M" : b.v.toLocaleString("en-US"));
+      if (b.ma5 != null) item("MA5", b.ma5.toFixed(2));
+      if (b.ma20 != null) item("MA20", b.ma20.toFixed(2));
+    }
+    function at(ev) {
+      var r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+      var i = Math.max(0, Math.min(n - 1, Math.floor((sx - L) / step)));
+      kHover = i; vl.setAttribute("x1", x(i)); vl.setAttribute("x2", x(i)); cross.setAttribute("opacity", 1); showInfo(i);
+    }
+    overlay.addEventListener("pointermove", at);
+    overlay.addEventListener("pointerdown", at);
+    overlay.addEventListener("pointerleave", function () { kHover = -1; cross.setAttribute("opacity", 0); showInfo(n - 1); });
+    box.appendChild(svg);
+    showInfo(kHover >= 0 && kHover < n ? kHover : n - 1);
+    var chartWrap = box; chartWrap.scrollLeft = chartWrap.scrollWidth;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#kranges button"), function (b) { b.addEventListener("click", function () { setKView(null, +b.getAttribute("data-r")); }); });
+  $("kForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var t = cleanTicker($("k-other").value); if (!t) return;
+    $("k-other").value = ""; $("kErr").textContent = ""; setKView(t, null);
+  });
 
   function renderHistory() {
     var dates = historyDates(), box = $("chart"), tbox = $("histTable");
@@ -616,7 +824,10 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   }
 
   // settings
-  $("k-key").value = state.key; $("k-auto").value = String(state.auto);
+  $("k-key").value = state.key; $("k-auto").value = String(state.auto); $("k-colors").value = state.colors;
+  function applyColors() { document.documentElement.setAttribute("data-colors", state.colors === "us" ? "us" : "cn"); }
+  applyColors();
+  $("k-colors").addEventListener("change", function () { state.colors = this.value; save(LS.colors, state.colors); applyColors(); render(); });
   $("keyToggle").addEventListener("click", function () { $("keyPanel").hidden = !$("keyPanel").hidden; if (!$("keyPanel").hidden) $("k-key").focus(); });
   $("keyForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -677,7 +888,7 @@ footer .tools { display: flex; flex-wrap: wrap; gap: 8px; }
   if (!state.key) { $("keyPanel").hidden = false; setLive("off"); }
   else refreshAll();
   schedule();
-  window.addEventListener("resize", function () { renderHistory(); });
+  window.addEventListener("resize", function () { renderKline(); renderHistory(); });
 })();
 </script>
 </body>
